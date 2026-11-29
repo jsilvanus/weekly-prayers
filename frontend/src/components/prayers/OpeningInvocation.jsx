@@ -9,7 +9,7 @@ function OpeningInvocation() {
         ✝
       </div>
       <p className="font-serif text-lg md:text-xl text-primary-900 italic tracking-wide">
-        &rdquo;{t('prayers.invocation')}&rdquo;
+        {t('prayers.invocation')}
       </p>
     </div>
   );

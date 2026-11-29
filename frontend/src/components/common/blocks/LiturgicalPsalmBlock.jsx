@@ -1,8 +1,6 @@
 import { useState } from 'react';
 import NotationViewer from '../NotationViewer';
-
-const DEFAULT_GLORIA =
-  'Kunnia Isälle ja Pojalle ja Pyhälle Hengelle,\nniin kuin oli alussa, nyt on ja aina, iankaikkisesta iankaikkiseen. Aamen.';
+import GloriaPatri from '../GloriaPatri';
 
 export default function LiturgicalPsalmBlock({
   data = {},
@@ -131,16 +129,10 @@ export default function LiturgicalPsalmBlock({
 
       {/* Gloria Patri */}
       {includeGloria && (
-        <div className="pt-2 border-t border-stone-200/70 font-serif text-xs sm:text-sm text-stone-700 italic space-y-1">
-          {(data.gloriaPatri || DEFAULT_GLORIA).split('\n').map((gLine, gIdx) => (
-            <p
-              key={gIdx}
-              className={effectiveLayout === 'indented' && gIdx % 2 === 1 ? 'pl-5 sm:pl-8' : ''}
-            >
-              {gLine}
-            </p>
-          ))}
-        </div>
+        <GloriaPatri
+          text={data.gloriaPatri}
+          className="pt-2 border-t border-stone-200/70 font-serif text-xs sm:text-base text-stone-900 space-y-1"
+        />
       )}
 
       {/* Closing Antiphon Repeat */}
