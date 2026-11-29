@@ -527,9 +527,8 @@ export function buildFallbackHolyDayData(dateStr, translation = 'KR92') {
   const churchYearStart = d >= firstAdvent ? d.getFullYear() : d.getFullYear() - 1;
   const lectionaryYear = ((churchYearStart - 1999) % 3) + 1;
 
-  const normalizedTrans = ['KR92', 'KR38', 'UT2020'].includes(String(translation).toUpperCase())
-    ? String(translation).toUpperCase()
-    : 'KR92';
+  // Only KR92 is offered for now; the translation argument is accepted but ignored.
+  const normalizedTrans = 'KR92';
 
   const transReadings = entry.readings[normalizedTrans] || entry.readings.KR92;
 
@@ -544,7 +543,7 @@ export function buildFallbackHolyDayData(dateStr, translation = 'KR92') {
     officialHeading: entry.heading,
     officialDescription: entry.description,
     translation: normalizedTrans,
-    availableTranslations: ['KR92', 'KR38', 'UT2020'],
+    availableTranslations: ['KR92'],
     psalm: {
       ...entry.psalm,
       gloriaPatri: 'Kunnia Isälle ja Pojalle ja Pyhälle Hengelle, niin kuin oli alussa, nyt on ja aina, iankaikkisesta iankaikkiseen. Aamen.'

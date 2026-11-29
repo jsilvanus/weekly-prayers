@@ -120,6 +120,8 @@ async function fetchJson(endpoint) {
   return res.json();
 }
 
+const TRANSLATION = 'KR92';
+
 export default function PyhapaivaPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { currentTenant, isModuleEnabled } = useTenant();
@@ -132,9 +134,8 @@ export default function PyhapaivaPage() {
   const [selectedDate, setSelectedDate] = useState(() => {
     return searchParams.get('date') || getUpcomingSundayStr();
   });
-  const [translation, setTranslation] = useState(() => {
-    return searchParams.get('translation') || 'KR92';
-  });
+  // Only KR92 is offered for now; the URL `translation` parameter is ignored.
+  const translation = TRANSLATION;
   const [fontScale, setFontScale] = useState('normal'); // 'normal' | 'large' | 'xlarge'
   const [pewSheetMode, setPewSheetMode] = useState(() => searchParams.get('view') === 'pew-sheet');
 
@@ -465,32 +466,8 @@ export default function PyhapaivaPage() {
           </div>
 
           <div className="px-6 sm:px-9 space-y-7">
-            {/* Toolbar: Translation Switcher, Font Size & Print Mode Toggle */}
+            {/* Toolbar: Font Size & Print Mode Toggle */}
             <div className="no-print flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-stone-200">
-              {/* Bible Translation Switcher */}
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-stone-500">
-                  Raamatunkäännös:
-                </span>
-                <div className="inline-flex rounded-xl bg-stone-100 p-1 border border-stone-200">
-                  {['KR92', 'KR38', 'UT2020'].map((tr) => (
-                    <button
-                      key={tr}
-                      type="button"
-                      onClick={() => setTranslation(tr)}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
-                        translation === tr
-                          ? 'bg-white text-stone-900 shadow-xs'
-                          : 'text-stone-600 hover:text-stone-900'
-                      }`}
-                      data-testid={`translation-btn-${tr}`}
-                    >
-                      {tr}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
               {/* Font Scale & Pew Sheet Print Button */}
               <div className="flex items-center gap-2">
                 <div className="inline-flex rounded-xl bg-stone-100 p-1 border border-stone-200" aria-label="Tekstin koko">
