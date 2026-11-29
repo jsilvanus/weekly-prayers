@@ -33,7 +33,7 @@ export default function PortalPage() {
 
   // Prayers and weekly prayer counter
   const { prayers, week, year, refetch: refetchPrayers } = usePrayers(null, null, currentTenant?.slug);
-  const { count: prayerCount, increment: incrementPrayerCount } = usePrayerCount(week, year);
+  const { count: prayerCount, increment: incrementPrayerCount } = usePrayerCount(week, year, currentTenant?.slug);
 
   // Additional portal data (Today's Devotion, Bible/Hours, Pyhäpäivä, Meditations)
   const [devotion, setDevotion] = useState(null);

@@ -10,6 +10,7 @@ import BishopPrayerForm from './BishopPrayerForm';
 import HighlightManager from './HighlightManager';
 import SettingsManager from './SettingsManager';
 import MailingManager from './MailingManager';
+import StatsManager from './StatsManager';
 import TenantManager from './TenantManager';
 import BibleManager from './BibleManager';
 import PyhapaivaManager from './PyhapaivaManager';
@@ -118,6 +119,7 @@ export default function AdminPanel() {
     if (isCoordinatorOrAbove) {
       generalSubTabs.push({ id: 'settings', label: 'Seurakunnan asetukset & ilme', component: SettingsManager });
       generalSubTabs.push({ id: 'mailing', label: t('admin.mailing.tab'), component: MailingManager });
+      generalSubTabs.push({ id: 'stats', label: t('admin.stats.tab'), component: StatsManager });
     }
     if (isAdmin) {
       generalSubTabs.push({ id: 'users', label: t('admin.users.title') || 'Käyttäjähallinta & roolit', component: UserManager });

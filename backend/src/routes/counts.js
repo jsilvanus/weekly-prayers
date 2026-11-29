@@ -1,75 +1,59 @@
 import { Router } from 'express';
-import { query } from '../db/index.js';
-import { getCurrentWeekInfo, getCurrentWeekInfoForTenant } from '../utils/weekHelper.js';
+import { requireAuth } from '../middleware/authenticate.js';
+import { requireCoordinator } from '../middleware/authorize.js';
+import { getCurrentWeekInfoForTenant } from '../utils/weekHelper.js';
+import {
+  resolveCountTenant,
+  getWeekCount,
+  incrementCurrentWeek,
+  getTenantStats
+} from '../services/prayerCountService.js';
 
 const router = Router();
 
-// GET /api/counts/week/:week - Get prayer count for a specific week
+const tenantFromRequest = (req) =>
+  req.query.tenant || req.query.tenantId || req.headers['x-tenant-id'] || req.body?.tenantId || null;
+
+// GET /api/counts/stats - Week and year totals for the staff member's own tenant (coordinator+).
+// Admins may pass ?tenant=<slug or id> to look at another tenant.
+router.get('/stats', requireAuth, requireCoordinator, async (req, res, next) => {
+  try {
+    const identifier = req.user.role === 'admin' && (req.query.tenant || req.query.tenantId)
+      ? (req.query.tenant || req.query.tenantId)
+      : req.user.tenant_id;
+    res.json(await getTenantStats(identifier));
+  } catch (error) {
+    next(error);
+  }
+});
+
+// GET /api/counts/week/:week - Prayer count of a tenant for a specific week
 router.get('/week/:week', async (req, res, next) => {
   try {
-    let { week } = req.params;
-    let { year, tenant, tenantId } = req.query;
-
-    week = parseInt(week, 10);
-    year = year ? parseInt(year, 10) : new Date().getFullYear();
-
-    const result = await query(
-      'SELECT count FROM prayer_counts WHERE week_number = $1 AND year = $2',
-      [week, year]
-    );
-
-    res.json({
-      week,
-      year,
-      count: result.rows[0]?.count || 0
-    });
+    const week = parseInt(req.params.week, 10);
+    const year = req.query.year ? parseInt(req.query.year, 10) : new Date().getFullYear();
+    const tenant = await resolveCountTenant(tenantFromRequest(req));
+    res.json({ week, year, count: tenant ? await getWeekCount(tenant.id, week, year) : 0 });
   } catch (error) {
     next(error);
   }
 });
 
-// POST /api/counts/increment - Increment prayer count for current week
+// POST /api/counts/increment - Increment the tenant's prayer count for its current week
 router.post('/increment', async (req, res, next) => {
   try {
-    const tenantCtx = req.body?.tenantId || req.query.tenant || null;
-    const { week, year } = await getCurrentWeekInfoForTenant(tenantCtx);
-
-    // Upsert: insert or update count
-    const result = await query(
-      `INSERT INTO prayer_counts (week_number, year, count, updated_at)
-       VALUES ($1, $2, 1, NOW())
-       ON CONFLICT (week_number, year)
-       DO UPDATE SET count = prayer_counts.count + 1, updated_at = NOW()
-       RETURNING count`,
-      [week, year]
-    );
-
-    res.json({
-      week,
-      year,
-      count: result.rows[0].count
-    });
+    res.json(await incrementCurrentWeek(tenantFromRequest(req)));
   } catch (error) {
     next(error);
   }
 });
 
-// GET /api/counts - Get current week's count
+// GET /api/counts - The tenant's current week count
 router.get('/', async (req, res, next) => {
   try {
-    const tenantCtx = req.query.tenant || req.query.tenantId || null;
-    const { week, year } = await getCurrentWeekInfoForTenant(tenantCtx);
-
-    const result = await query(
-      'SELECT count FROM prayer_counts WHERE week_number = $1 AND year = $2',
-      [week, year]
-    );
-
-    res.json({
-      week,
-      year,
-      count: result.rows[0]?.count || 0
-    });
+    const tenant = await resolveCountTenant(tenantFromRequest(req));
+    const { week, year } = await getCurrentWeekInfoForTenant(tenant?.id || null);
+    res.json({ week, year, count: tenant ? await getWeekCount(tenant.id, week, year) : 0 });
   } catch (error) {
     next(error);
   }

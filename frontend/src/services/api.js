@@ -153,7 +153,9 @@ export const api = {
 
   // Counts
   getCounts: (tenant) => request(`/counts${tenant ? `?tenant=${tenant}` : ''}`),
-  getWeekCount: (week, year) => request(`/counts/week/${week}?year=${year}`),
+  getWeekCount: (week, year, tenant) =>
+    request(`/counts/week/${week}?year=${year}${tenant ? `&tenant=${tenant}` : ''}`),
+  getPrayerStats: (tenant) => request(`/counts/stats${tenant ? `?tenant=${tenant}` : ''}`),
   incrementCount: (tenantId) =>
     request('/counts/increment', {
       method: 'POST',

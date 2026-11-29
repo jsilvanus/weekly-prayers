@@ -177,8 +177,8 @@
           "loadError": "Yhteenvedon lataaminen epäonnistui.",
           "saveError": "Tilauksen tallentaminen epäonnistui.",
           "loading": "Ladataan…"
-          }
         }
+      }
     },
     "highlights": {
       "title": "Rukousnostot",
@@ -384,6 +384,17 @@
           "admin_attested": "Lisätty henkilökunnan toimesta (suostumus vahvistettu)"
         }
       }
+    },
+    "stats": {
+      "tab": "Tilastot",
+      "title": "Rukouslaskurin tilastot",
+      "loading": "Ladataan…",
+      "loadError": "Tilastojen lataus epäonnistui.",
+      "retry": "Yritä uudelleen",
+      "thisWeek": "rukousta viikolla {{week}}",
+      "thisYear": "rukousta vuonna {{year}}",
+      "byWeek": "Rukoukset viikoittain",
+      "weekShort": "Vk {{week}}"
     }
   },
   "common": {

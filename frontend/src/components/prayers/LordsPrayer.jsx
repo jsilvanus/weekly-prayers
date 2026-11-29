@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePrayerCount } from '../../hooks/usePrayerCount';
+import { useTenant } from '../../context/TenantContext';
 
 function LordsPrayer({ week, year }) {
   const { t } = useTranslation();
-  const { count, increment } = usePrayerCount(week, year);
+  const { currentTenant } = useTenant();
+  const { count, increment } = usePrayerCount(week, year, currentTenant?.slug);
   const [showThanks, setShowThanks] = useState(false);
   const [animating, setAnimating] = useState(false);
 

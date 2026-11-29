@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { api } from '../services/api';
 
-export function usePrayerCount(week, year) {
+export function usePrayerCount(week, year, tenant = null) {
   const [count, setCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -10,7 +10,7 @@ export function usePrayerCount(week, year) {
     if (!week || !year) return;
 
     try {
-      const data = await api.getWeekCount(week, year);
+      const data = await api.getWeekCount(week, year, tenant);
       setCount(data.count || 0);
     } catch (err) {
       // Count endpoint might not exist yet, default to 0
@@ -18,7 +18,7 @@ export function usePrayerCount(week, year) {
     } finally {
       setLoading(false);
     }
-  }, [week, year]);
+  }, [week, year, tenant]);
 
   useEffect(() => {
     fetchCount();
@@ -26,7 +26,7 @@ export function usePrayerCount(week, year) {
 
   const increment = async () => {
     try {
-      const data = await api.incrementCount();
+      const data = await api.incrementCount(tenant);
       setCount(data.count || count + 1);
       return true;
     } catch (err) {

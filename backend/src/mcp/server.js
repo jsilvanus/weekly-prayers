@@ -20,6 +20,7 @@ import { recordDecision } from '../services/moderation/decisions.js';
 import { recordReject } from '../services/moderationDigest.js';
 import { displayContent } from '../services/prayerService.js';
 import { query } from '../db/index.js';
+import { resolveCountTenant, getWeekCount, incrementCurrentWeek } from '../services/prayerCountService.js';
 
 function result(data) {
   return {
@@ -183,15 +184,13 @@ export function createMcpServer({ publicUrl, user }) {
     },
     async (args) => {
       try {
-        const weekInfo = await getCurrentWeekInfoForTenant(args.tenant || null);
-        const countRes = await query(
-          'SELECT count FROM prayer_counts WHERE week_number = $1 AND year = $2',
-          [weekInfo.week, weekInfo.year]
-        );
+        const tenant = await resolveCountTenant(args.tenant || null);
+        const weekInfo = await getCurrentWeekInfoForTenant(tenant?.id || null);
+        const count = tenant ? await getWeekCount(tenant.id, weekInfo.week, weekInfo.year) : 0;
         return result({
           week: weekInfo.week,
           year: weekInfo.year,
-          count: countRes.rows[0]?.count || 0
+          count
         });
       } catch (err) {
         return errorResult(err.message);
@@ -210,20 +209,12 @@ export function createMcpServer({ publicUrl, user }) {
     },
     async (args) => {
       try {
-        const weekInfo = await getCurrentWeekInfoForTenant(args.tenantId || null);
-        const res = await query(
-          `INSERT INTO prayer_counts (week_number, year, count, updated_at)
-           VALUES ($1, $2, 1, NOW())
-           ON CONFLICT (week_number, year)
-           DO UPDATE SET count = prayer_counts.count + 1, updated_at = NOW()
-           RETURNING count`,
-          [weekInfo.week, weekInfo.year]
-        );
+        const counted = await incrementCurrentWeek(args.tenantId || null);
         return result({
           message: 'Rukouksesi on rekisteröity! Kiitos esirukouksesta.',
-          week: weekInfo.week,
-          year: weekInfo.year,
-          newCount: res.rows[0].count
+          week: counted.week,
+          year: counted.year,
+          newCount: counted.count
         });
       } catch (err) {
         return errorResult(err.message);
