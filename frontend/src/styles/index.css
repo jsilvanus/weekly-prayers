@@ -63,4 +63,12 @@
   .label {
     @apply block text-sm font-medium text-gray-700 mb-1;
   }
+
+  /* Block builder form controls: full width and outlined. Scoped to .block-builder
+     so the shared app styles are unchanged. Checkboxes/radios keep native rendering. */
+  .block-builder input:not([type='checkbox']):not([type='radio']),
+  .block-builder select:not(.print-layout-select),
+  .block-builder textarea {
+    @apply block w-full min-w-0 rounded-md border border-stone-300 bg-stone-50 px-2.5 py-1.5 text-stone-900 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500;
+  }
 }
