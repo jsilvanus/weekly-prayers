@@ -620,9 +620,20 @@ export default function PyhapaivaPage() {
                 </div>
 
                 {dayData.psalm.gloriaPatri && (
-                  <p className="text-xs text-stone-600 italic pt-2 border-t border-stone-200">
-                    {dayData.psalm.gloriaPatri}
-                  </p>
+                  <div className={`text-stone-900 font-serif ${textSizeClass} pl-1 pt-2 border-t border-stone-200`} data-testid="pyhapaiva-gloria-patri">
+                    {dayData.psalm.gloriaPatri
+                      .replace(/,\s*niin kuin/, ',\nniin kuin')
+                      .split('\n')
+                      .map((gLine, gIdx) => (
+                        <p key={gIdx}>{gLine}</p>
+                      ))}
+                  </div>
+                )}
+
+                {dayData.psalm.gloriaPatri && dayData.psalm.antiphon && (
+                  <div className="bg-white border-l-4 border-amber-500 p-3 rounded-r-xl text-xs sm:text-sm text-stone-800 italic">
+                    <strong>Antifoni:</strong> &rdquo;{dayData.psalm.antiphon}&rdquo;
+                  </div>
                 )}
               </section>
             )}
