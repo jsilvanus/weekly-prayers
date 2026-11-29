@@ -228,6 +228,18 @@
       "all": "Tulosta kaikki",
       "highlightsOnly": "Tulosta vain nostot"
     },
+    "stats": {
+      "tab": "Rukouslaskuri",
+      "heading": "Rukouslaskuri",
+      "desc": "Kuinka monta kertaa seurakuntalaiset ovat painaneet \"Olen rukoillut\" -painiketta. Vain lukumäärät.",
+      "thisWeek": "Tämä viikko (vko {{week}}, {{year}})",
+      "thisYear": "Koko vuosi {{year}}",
+      "byWeek": "Viikoittain",
+      "weekLabel": "Vko {{week}}",
+      "empty": "Ei vielä rukouksia tällä vuodella.",
+      "loading": "Ladataan…",
+      "loadError": "Tilastojen lataus epäonnistui."
+    },
     "mailing": {
       "tab": "Esirukousviestit",
       "title": "Esirukousviestit",

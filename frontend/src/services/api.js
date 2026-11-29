@@ -154,6 +154,8 @@ export const api = {
   // Counts
   getCounts: (tenant) => request(`/counts${tenant ? `?tenant=${tenant}` : ''}`),
   getWeekCount: (week, year) => request(`/counts/week/${week}?year=${year}`),
+  // Staff: week and year totals for the caller's own parish (coordinator and above)
+  getPrayerStats: () => request('/counts/stats'),
   incrementCount: (tenantId) =>
     request('/counts/increment', {
       method: 'POST',
