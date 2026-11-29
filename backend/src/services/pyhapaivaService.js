@@ -1,6 +1,26 @@
 import { query } from '../db/index.js';
 import { getTenantBySlugOrId, getTenantHierarchy } from './tenantService.js';
 import { fetchDayFromAnno } from './annoService.js';
+import {
+  resolveTenantRoleNames,
+  seedDayRoles,
+  normalizeTime,
+  normalizePlace,
+  normalizeDayRoles
+} from '../utils/pyhapaivaFields.js';
+
+/**
+ * Configured role names for a tenant (defaults when none is configured)
+ */
+async function getTenantRoleNames(tenantId) {
+  if (!tenantId) return resolveTenantRoleNames(null);
+  try {
+    const res = await query('SELECT pyhapaiva_roles FROM tenants WHERE id = $1', [tenantId]);
+    return resolveTenantRoleNames(res.rows[0]?.pyhapaiva_roles ?? null);
+  } catch (err) {
+    return resolveTenantRoleNames(null);
+  }
+}
 
 /**
  * Format Date to YYYY-MM-DD in local time
@@ -652,6 +672,19 @@ export async function getHolyDayForDate({ date = null, tenant = null, translatio
     ? overrideRow.custom_collect.trim()
     : null;
 
+  // Time and place: dedicated columns, falling back to the legacy service_info fields
+  const serviceInfoRaw = hasActiveOverride && overrideRow.service_info && typeof overrideRow.service_info === 'object'
+    ? overrideRow.service_info
+    : {};
+  const time = (hasActiveOverride && overrideRow.time) || serviceInfoRaw.time || null;
+  const place = (hasActiveOverride && overrideRow.place) || serviceInfoRaw.location || null;
+
+  // Roles: this day's holders when saved, otherwise the tenant's role names with empty holders
+  const tenantRoleNames = await getTenantRoleNames(tenantId);
+  const roles = hasActiveOverride && Array.isArray(overrideRow.roles)
+    ? normalizeDayRoles(overrideRow.roles)
+    : seedDayRoles(tenantRoleNames);
+
   const customHymns = hasActiveOverride && Array.isArray(overrideRow.custom_hymns) && overrideRow.custom_hymns.length > 0
     ? overrideRow.custom_hymns
     : null;
@@ -705,6 +738,10 @@ export async function getHolyDayForDate({ date = null, tenant = null, translatio
     officialHymns: baseData.hymnSuggestions,
     isCustomHymns: Boolean(customHymns),
     serviceInfo,
+    time,
+    place,
+    roles,
+    tenantRoles: tenantRoleNames,
     blocks,
     portalPosition: overrideRow?.portal_position || null,
     hasOverride: Boolean(overrideRow),
@@ -831,8 +868,16 @@ export async function saveHolyDayOverride(targetDate, data = {}, user = null) {
     readings_override = null,
     blocks = null,
     portal_position = null,
-    is_published = true
+    is_published = true,
+    time = null,
+    place = null,
+    roles = null
   } = data;
+
+  // Validation throws PyhapaivaValidationError (HTTP 400) before anything is written
+  const cleanTime = normalizeTime(time);
+  const cleanPlace = normalizePlace(place);
+  const cleanRoles = normalizeDayRoles(roles) || [];
 
   const cleanPortalPos = ['above', 'below'].includes(portal_position) ? portal_position : null;
 
@@ -841,12 +886,12 @@ export async function saveHolyDayOverride(targetDate, data = {}, user = null) {
       tenant_id, target_date, holy_day_code,
       custom_heading, custom_description, pastoral_reflection, custom_collect,
       custom_hymns, service_info, readings_override, blocks,
-      portal_position, is_published, updated_by_user_id, created_at, updated_at
+      portal_position, is_published, updated_by_user_id, time, place, roles, created_at, updated_at
     ) VALUES (
       $1, $2, $3,
       $4, $5, $6, $7,
       $8, $9, $10, $11,
-      $12, $13, $14, NOW(), NOW()
+      $12, $13, $14, $15, $16, $17, NOW(), NOW()
     )
     ON CONFLICT (tenant_id, target_date) DO UPDATE SET
       holy_day_code = COALESCE(EXCLUDED.holy_day_code, holy_day_overrides.holy_day_code),
@@ -861,6 +906,9 @@ export async function saveHolyDayOverride(targetDate, data = {}, user = null) {
       portal_position = EXCLUDED.portal_position,
       is_published = EXCLUDED.is_published,
       updated_by_user_id = EXCLUDED.updated_by_user_id,
+      time = EXCLUDED.time,
+      place = EXCLUDED.place,
+      roles = EXCLUDED.roles,
       updated_at = NOW()
     RETURNING *
   `;
@@ -879,7 +927,10 @@ export async function saveHolyDayOverride(targetDate, data = {}, user = null) {
     blocks ? JSON.stringify(blocks) : null,
     cleanPortalPos,
     is_published !== false,
-    user?.id || null
+    user?.id || null,
+    cleanTime,
+    cleanPlace,
+    JSON.stringify(cleanRoles)
   ];
 
   const res = await query(sql, values);
