@@ -947,7 +947,7 @@ export function createMcpServer({ publicUrl, user }) {
       description: 'Nosta yksittäinen rukousaihe (piispan, kirkkoherran, työalan tai seurakuntalaisen julkinen rukous) suoraan pääportaalin (/) etusivulle karusellin yläpuolelle ("above"), alapuolelle ("below") tai poista nosto ("none"). (Staff only)',
       inputSchema: {
         prayerId: z.string().uuid().describe('Rukousaiheen UUID'),
-        portalPosition: z.enum(['above', 'below', 'none']).describe('Sijainti pääportaalissa: "above" (karusellin yläpuolella), "below" (karusellin alapuolella) tai "none" (ei nostoa)'),
+        portalPosition: z.enum(['above', 'below', 'carousel', 'none']).describe('Sijainti pääportaalissa: "above" (karusellin yläpuolella), "below" (karusellin alapuolella), "carousel" (oma dia karusellissa) tai "none" (ei nostoa)'),
         portalOrder: z.number().int().default(0).describe('Järjestysnumero nostojen joukossa')
       }
     },
@@ -957,7 +957,7 @@ export function createMcpServer({ publicUrl, user }) {
         const pos = args.portalPosition === 'none' ? null : args.portalPosition;
         const updated = await updatePrayerPortalPlacement(args.prayerId, pos, args.portalOrder);
         return result({
-          message: pos ? `Rukousaihe nostettu etusivulle (${pos === 'above' ? 'karusellin yläpuolelle' : 'karusellin alapuolelle'}).` : 'Rukousaiheen etusivunosto poistettu.',
+          message: pos ? `Rukousaihe nostettu etusivulle (${pos === 'above' ? 'karusellin yläpuolelle' : pos === 'carousel' ? 'karusellin diaksi' : 'karusellin alapuolelle'}).` : 'Rukousaiheen etusivunosto poistettu.',
           prayer: updated
         });
       } catch (err) {

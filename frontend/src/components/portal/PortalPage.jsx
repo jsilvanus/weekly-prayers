@@ -244,6 +244,7 @@ export default function PortalPage() {
         onOpenPrayerModal={() => setIsPrayerModalOpen(true)}
         onOpenDailyVerseModal={() => setIsVerseModalOpen(true)}
         activePrayersCount={activePrayersCount}
+        prayers={prayers}
       />
 
       {/* 4. BELOW-CAROUSEL ZONE: Lifted Individual Items + Below-Carousel Module Sections */}

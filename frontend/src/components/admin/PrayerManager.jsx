@@ -7,6 +7,7 @@ const PORTAL_POSITION_OPTIONS = [
   { id: null, label: 'Ei nostoa', shortLabel: 'Ei nostoa', icon: '—' },
   { id: 'above', label: 'Karusellin yläpuolella', shortLabel: '⬆️ Yläpuolella', icon: '⬆️' },
   { id: 'below', label: 'Karusellin alapuolella', shortLabel: '⬇️ Alapuolella', icon: '⬇️' },
+  { id: 'carousel', label: 'Karusellin diana', shortLabel: '🎠 Karusellissa', icon: '🎠' },
 ];
 
 function PrayerManager() {
@@ -83,7 +84,7 @@ function PrayerManager() {
     .filter((p) => p.isApproved || p.typeLabel !== 'public')
     .filter((p) => {
       if (typeFilter === 'all') return true;
-      if (typeFilter === 'lifted') return p.portalPosition === 'above' || p.portalPosition === 'below';
+      if (typeFilter === 'lifted') return ['above', 'below', 'carousel'].includes(p.portalPosition);
       return p.typeLabel === typeFilter;
     });
 
@@ -228,7 +229,7 @@ function PrayerItem({ prayer, onApprove, onReject, onDelete, onPortalChange, onC
             <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-primary-700 text-white flex items-center gap-1">
               <span>📌</span>
               <span>
-                Etusivulla ({currentPortalPos === 'above' ? '⬆️ Karusellin yläpuolella' : '⬇️ Karusellin alapuolella'})
+                Etusivulla ({PORTAL_POSITION_OPTIONS.find((o) => o.id === currentPortalPos)?.label})
               </span>
             </span>
           )}

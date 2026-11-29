@@ -12,6 +12,38 @@ const LITURGICAL_SLIDE_THEMES = {
   sininen: 'from-sky-800 via-blue-900 to-slate-950 border-sky-500/40',
 };
 
+const PRAYER_SLIDE_BADGES = {
+  bishop: '✝️ Piispan esirukous',
+  pastor: '⛪ Kirkkoherran esirukous',
+  staff: '🏛️ Työalan esirukous',
+  public: '🙏 Seurakuntalaisen rukous',
+};
+
+/** Prayers lifted into the carousel (portalPosition === 'carousel'), as slides in portal order. */
+export function buildPrayerSlides(prayers) {
+  const all = [
+    ...(prayers?.bishop || []).map((p) => ({ ...p, type: 'bishop' })),
+    ...(prayers?.pastor || []).map((p) => ({ ...p, type: 'pastor' })),
+    ...(prayers?.staff || []).map((p) => ({ ...p, type: 'staff' })),
+    ...(prayers?.public || []).filter((p) => p.isApproved !== false).map((p) => ({ ...p, type: 'public' })),
+  ];
+  return all
+    .filter((p) => (p.portalPosition || p.portal_position) === 'carousel' && p.content)
+    .sort((a, b) => (a.portalOrder || a.portal_order || 0) - (b.portalOrder || b.portal_order || 0))
+    .map((p) => ({
+      id: `prayer-${p.id}`,
+      badge: PRAYER_SLIDE_BADGES[p.type] || '🙏 Esirukous',
+      subBadge: p.type === 'staff' && p.ministryGroup ? p.ministryGroup : 'Rukoillaan tällä viikolla',
+      title: 'Rukoillaan yhdessä',
+      subtitle: null,
+      description: p.content,
+      longText: true,
+      gradient: 'from-primary-800 via-primary-900 to-slate-900 border-primary-500/40',
+      primaryCta: { label: 'Kaikki esirukoukset', icon: '📋', to: '/prayers' },
+      secondaryCta: null,
+    }));
+}
+
 const HOUR_META = {
   morning: { icon: '🌅', title: 'Aamurukous (Laudes)', slot: '06:00 – 10:00' },
   noon: { icon: '☀️', title: 'Päivärukous (Seksti)', slot: '11:00 – 16:00' },
@@ -30,6 +62,7 @@ export default function PortalCarousel({
   onOpenPrayerModal,
   onOpenDailyVerseModal,
   activePrayersCount = 0,
+  prayers = null,
 }) {
   const { isModuleEnabled } = useTenant();
   const { getModuleTitle } = useSettings();
@@ -206,7 +239,7 @@ export default function PortalCarousel({
       }
     }
 
-    return list;
+    return [...list, ...buildPrayerSlides(prayers)];
   }, [
     carouselConfig?.slides,
     isModuleEnabled,
@@ -222,6 +255,7 @@ export default function PortalCarousel({
     bibleData,
     prayerCount,
     activePrayersCount,
+    prayers,
     onOpenPrayerModal,
     onOpenDailyVerseModal,
   ]);
@@ -328,7 +362,7 @@ export default function PortalCarousel({
             </p>
           )}
           {currentSlide.description && (
-            <p className="text-sm sm:text-base text-white/90 font-serif leading-relaxed line-clamp-2 sm:line-clamp-3">
+            <p className={`text-sm sm:text-base text-white/90 font-serif leading-relaxed ${currentSlide.longText ? 'line-clamp-5 sm:line-clamp-6' : 'line-clamp-2 sm:line-clamp-3'}`}>
               {currentSlide.description}
             </p>
           )}

@@ -1,6 +1,9 @@
 import { query } from '../db/index.js';
 import { getWeekDates, formatDate, getWeekSettingsForTenant } from '../utils/weekHelper.js';
 
+/** Where an individual prayer can be lifted on the portal: above or below the carousel, or as a carousel slide. */
+export const PRAYER_PORTAL_POSITIONS = ['above', 'below', 'carousel'];
+
 /**
  * Get prayers for a specific week
  */
@@ -216,7 +219,7 @@ export async function createPrayer({
   redactionSource = null,
   moderationFindings = null
 }) {
-  const normalizedPortalPos = ['above', 'below'].includes(portalPosition) ? portalPosition : null;
+  const normalizedPortalPos = PRAYER_PORTAL_POSITIONS.includes(portalPosition) ? portalPosition : null;
   const normalizedPortalOrder = parseInt(portalOrder, 10) || 0;
   const findingsJson = moderationFindings ? JSON.stringify(moderationFindings) : null;
 
@@ -336,7 +339,7 @@ export async function updatePrayer(id, {
     values.push(tenantId);
   }
   if (portalPosition !== undefined) {
-    const normalizedPos = ['above', 'below'].includes(portalPosition) ? portalPosition : null;
+    const normalizedPos = PRAYER_PORTAL_POSITIONS.includes(portalPosition) ? portalPosition : null;
     updates.push(`portal_position = $${paramIndex++}`);
     values.push(normalizedPos);
   }
@@ -409,7 +412,7 @@ export async function updatePrayerHighlight(id, highlightPriority, highlightStar
  * Update prayer portal position ('above' | 'below' | null) and order on the root portal page
  */
 export async function updatePrayerPortalPlacement(id, portalPosition = null, portalOrder = 0) {
-  const normalizedPos = ['above', 'below'].includes(portalPosition) ? portalPosition : null;
+  const normalizedPos = PRAYER_PORTAL_POSITIONS.includes(portalPosition) ? portalPosition : null;
   const normalizedOrder = parseInt(portalOrder, 10) || 0;
   return updatePrayer(id, {
     portalPosition: normalizedPos,
