@@ -228,6 +228,18 @@
       "all": "Skriv ut alla",
       "highlightsOnly": "Skriv ut endast lyfta"
     },
+    "stats": {
+      "tab": "Bönräknare",
+      "heading": "Bönräknare",
+      "desc": "Hur många gånger församlingsmedlemmar tryckt på knappen \"Jag har bett\". Endast antal.",
+      "thisWeek": "Denna vecka (v. {{week}}, {{year}})",
+      "thisYear": "Hela året {{year}}",
+      "byWeek": "Per vecka",
+      "weekLabel": "V. {{week}}",
+      "empty": "Inga böner ännu i år.",
+      "loading": "Laddar…",
+      "loadError": "Det gick inte att ladda statistiken."
+    },
     "mailing": {
       "tab": "Bönbrev",
       "title": "Bönbrev",

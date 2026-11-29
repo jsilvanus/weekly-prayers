@@ -228,6 +228,18 @@
       "all": "Print All",
       "highlightsOnly": "Print Highlights Only"
     },
+    "stats": {
+      "tab": "Prayer counter",
+      "heading": "Prayer counter",
+      "desc": "How many times parish members have pressed the \"I have prayed\" button. Counts only.",
+      "thisWeek": "This week (week {{week}}, {{year}})",
+      "thisYear": "Whole year {{year}}",
+      "byWeek": "By week",
+      "weekLabel": "Week {{week}}",
+      "empty": "No prayers yet this year.",
+      "loading": "Loading…",
+      "loadError": "Could not load the statistics."
+    },
     "mailing": {
       "tab": "Prayer emails",
       "title": "Prayer emails",
