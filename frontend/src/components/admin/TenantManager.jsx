@@ -21,6 +21,7 @@ export default function TenantManager() {
     domain: '',
     diocese: 'Tampereen hiippakunta',
     active_modules: ['prayers', 'bible', 'hours', 'hartaus', 'meditations'],
+    pyhapaiva_roles: ['Pappi', 'Lukija', 'Kanttori', 'Saarnaaja'],
   };
 
   const [formData, setFormData] = useState(initialFormData);
@@ -65,6 +66,9 @@ export default function TenantManager() {
       domain: t.domain || '',
       diocese: t.diocese || 'Tampereen hiippakunta',
       active_modules: mods,
+      pyhapaiva_roles: Array.isArray(t.pyhapaiva_roles)
+        ? t.pyhapaiva_roles
+        : initialFormData.pyhapaiva_roles,
     });
     setIsModalOpen(true);
   };
@@ -89,6 +93,9 @@ export default function TenantManager() {
         domain: formData.domain ? formData.domain.trim() : null,
         diocese: formData.diocese ? formData.diocese.trim() : null,
         active_modules: formData.active_modules || ['prayers', 'bible', 'hours', 'hartaus'],
+        pyhapaiva_roles: (formData.pyhapaiva_roles || [])
+          .map((r) => r.trim())
+          .filter(Boolean),
       };
 
       if (editingTenant) {
@@ -434,6 +441,44 @@ export default function TenantManager() {
                     );
                   })}
                 </div>
+              </div>
+
+              {/* Pyhäpäivä role list (roles offered in the holy day editor) */}
+              <div className="p-3 bg-gray-50 rounded-lg border border-gray-200 space-y-2">
+                <label className="block font-semibold text-gray-800 text-xs uppercase tracking-wider">
+                  Pyhäpäivän roolit
+                </label>
+                {(formData.pyhapaiva_roles || []).map((role, idx) => (
+                  <div key={idx} className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      aria-label={`Roolin nimi ${idx + 1}`}
+                      value={role}
+                      onChange={(e) => {
+                        const next = formData.pyhapaiva_roles.map((r, i) => (i === idx ? e.target.value : r));
+                        setFormData((prev) => ({ ...prev, pyhapaiva_roles: next }));
+                      }}
+                      className="flex-1 px-3 py-1.5 rounded-lg border border-gray-400 bg-white text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = formData.pyhapaiva_roles.filter((_, i) => i !== idx);
+                        setFormData((prev) => ({ ...prev, pyhapaiva_roles: next }));
+                      }}
+                      className="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-red-300 bg-white text-red-700 hover:bg-red-50"
+                    >
+                      Poista
+                    </button>
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setFormData((prev) => ({ ...prev, pyhapaiva_roles: [...(prev.pyhapaiva_roles || []), ''] }))}
+                  className="px-3 py-1.5 rounded-xl border border-primary-300 bg-primary-50 hover:bg-primary-100 text-xs font-bold text-primary-900"
+                >
+                  + Lisää rooli
+                </button>
               </div>
 
               <div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-200">

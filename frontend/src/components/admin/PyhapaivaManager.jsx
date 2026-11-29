@@ -63,8 +63,9 @@ export default function PyhapaivaManager() {
     pastoral_reflection: '',
     custom_collect: '',
     portal_position: 'none', // 'none' | 'above' | 'below'
-    service_time: '',
-    service_location: '',
+    time: '',
+    place: '',
+    roles: [],
     service_liturgist: '',
     service_preacher: '',
     service_cantor: '',
@@ -123,8 +124,11 @@ export default function PyhapaivaManager() {
           pastoral_reflection: ov.pastoral_reflection || '',
           custom_collect: ov.custom_collect || '',
           portal_position: ov.portal_position || 'none',
-          service_time: sInfo.time || '',
-          service_location: sInfo.location || '',
+          time: data.time || '',
+          place: data.place || '',
+          roles: Array.isArray(data.roles)
+            ? data.roles.map((r) => ({ name: r.name || '', holder: r.holder || '' }))
+            : [],
           service_liturgist: sInfo.liturgist || '',
           service_preacher: sInfo.preacher || '',
           service_cantor: sInfo.cantor || '',
@@ -167,6 +171,27 @@ export default function PyhapaivaManager() {
     }));
   };
 
+  const handleAddRole = () => {
+    setFormData((prev) => ({
+      ...prev,
+      roles: [...prev.roles, { name: '', holder: '' }]
+    }));
+  };
+
+  const handleRoleChange = (idx, field, value) => {
+    setFormData((prev) => ({
+      ...prev,
+      roles: prev.roles.map((r, i) => (i === idx ? { ...r, [field]: value } : r))
+    }));
+  };
+
+  const handleRemoveRole = (idx) => {
+    setFormData((prev) => ({
+      ...prev,
+      roles: prev.roles.filter((_, i) => i !== idx)
+    }));
+  };
+
   const handleAddPsalm = () => {
     setFormData((prev) => (
       prev.psalms_extra.length >= 2
@@ -205,9 +230,12 @@ export default function PyhapaivaManager() {
         portal_position: ['above', 'below'].includes(formData.portal_position)
           ? formData.portal_position
           : null,
+        time: formData.time.trim() || null,
+        place: formData.place.trim() || null,
+        roles: formData.roles
+          .filter((r) => r.name.trim())
+          .map((r) => ({ name: r.name.trim(), holder: r.holder.trim() })),
         service_info: {
-          time: formData.service_time.trim() || undefined,
-          location: formData.service_location.trim() || undefined,
           liturgist: formData.service_liturgist.trim() || undefined,
           preacher: formData.service_preacher.trim() || undefined,
           cantor: formData.service_cantor.trim() || undefined
@@ -254,8 +282,9 @@ export default function PyhapaivaManager() {
         pastoral_reflection: '',
         custom_collect: '',
         portal_position: 'none',
-        service_time: '',
-        service_location: '',
+        time: '',
+        place: '',
+        roles: (dayData?.tenantRoles || []).map((name) => ({ name, holder: '' })),
         service_liturgist: '',
         service_preacher: '',
         service_cantor: '',
@@ -510,23 +539,24 @@ export default function PyhapaivaManager() {
               </span>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-semibold text-stone-600 mb-1">Aika</label>
+                  <label htmlFor="admin-pyhapaiva-time" className="block text-[11px] font-semibold text-stone-600 mb-1">Aika</label>
                   <input
-                    type="text"
-                    value={formData.service_time}
-                    onChange={(e) => setFormData((prev) => ({ ...prev, service_time: e.target.value }))}
-                    placeholder="esim. klo 10.00"
-                    className="w-full px-3 py-1.5 rounded-lg border border-stone-300 bg-white text-xs"
+                    id="admin-pyhapaiva-time"
+                    type="time"
+                    value={formData.time}
+                    onChange={(e) => setFormData((prev) => ({ ...prev, time: e.target.value }))}
+                    className="w-full px-3 py-1.5 rounded-lg border border-stone-400 bg-white text-xs"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-stone-600 mb-1">Paikka / Kirkko</label>
+                  <label htmlFor="admin-pyhapaiva-place" className="block text-[11px] font-semibold text-stone-600 mb-1">Paikka / Kirkko</label>
                   <input
+                    id="admin-pyhapaiva-place"
                     type="text"
-                    value={formData.service_location}
-                    onChange={(e) => setFormData((prev) => ({ ...prev, service_location: e.target.value }))}
+                    value={formData.place}
+                    onChange={(e) => setFormData((prev) => ({ ...prev, place: e.target.value }))}
                     placeholder="esim. Tuomiokirkko"
-                    className="w-full px-3 py-1.5 rounded-lg border border-stone-300 bg-white text-xs"
+                    className="w-full px-3 py-1.5 rounded-lg border border-stone-400 bg-white text-xs"
                   />
                 </div>
                 <div>
@@ -550,6 +580,50 @@ export default function PyhapaivaManager() {
                   />
                 </div>
               </div>
+            </div>
+
+            {/* Roles: name and holder per role */}
+            <div className="p-4 rounded-2xl bg-stone-50 border border-stone-200 space-y-3">
+              <span className="block text-xs font-bold text-stone-800 uppercase tracking-wider">
+                👥 Tehtävät ja hoitajat (roolilista määritellään seurakunnan asetuksissa)
+              </span>
+              {formData.roles.length === 0 && (
+                <p className="text-xs text-stone-500">Ei tehtäviä. Lisää rooli alla.</p>
+              )}
+              {formData.roles.map((role, idx) => (
+                <div key={idx} className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="text"
+                    aria-label={`Roolin nimi ${idx + 1}`}
+                    value={role.name}
+                    onChange={(e) => handleRoleChange(idx, 'name', e.target.value)}
+                    placeholder="Rooli"
+                    className="flex-1 min-w-[10rem] px-3 py-1.5 rounded-lg border border-stone-400 bg-white text-xs"
+                  />
+                  <input
+                    type="text"
+                    aria-label={`Roolin hoitaja ${idx + 1}`}
+                    value={role.holder}
+                    onChange={(e) => handleRoleChange(idx, 'holder', e.target.value)}
+                    placeholder="Hoitaja"
+                    className="flex-1 min-w-[10rem] px-3 py-1.5 rounded-lg border border-stone-400 bg-white text-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveRole(idx)}
+                    className="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-red-300 bg-white text-red-700 hover:bg-red-50"
+                  >
+                    Poista
+                  </button>
+                </div>
+              ))}
+              <button
+                type="button"
+                onClick={handleAddRole}
+                className="px-3 py-1.5 rounded-xl border border-primary-300 bg-primary-50 hover:bg-primary-100 text-xs font-bold text-primary-900"
+              >
+                + Lisää rooli
+              </button>
             </div>
 
             {/* Psalms: slot 1 is the catalogue/Anno psalm (read-only here); slots 2-3 are staff-entered */}

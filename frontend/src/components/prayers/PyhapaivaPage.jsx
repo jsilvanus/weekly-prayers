@@ -480,7 +480,7 @@ export default function PyhapaivaPage() {
 
             {/* Official Holy Day Name & Date */}
             <div className="text-xs sm:text-sm text-white/85 font-medium mb-1">
-              {dayData.name} {dayData.latinName ? `(${dayData.latinName})` : ''} &bull; {formatDateFi(dayData.date)}
+              {dayData.name} {dayData.latinName ? `(${dayData.latinName})` : ''} &bull; {[formatDateFi(dayData.date), dayData.time ? `klo ${dayData.time}` : null, dayData.place].filter(Boolean).join(' • ')}
             </div>
 
             {/* Effective Heading: Parish Custom Heading OR Official Anno Heading */}
@@ -560,7 +560,7 @@ export default function PyhapaivaPage() {
             </div>
 
             {/* Parish Service Info & Pastoral Reflection (if configured by parish) */}
-            {(dayData.pastoralReflection || dayData.serviceInfo?.time || dayData.serviceInfo?.location || dayData.serviceInfo?.liturgist) && (
+            {(dayData.pastoralReflection || dayData.time || dayData.place || dayData.serviceInfo?.liturgist) && (
               <div
                 className="bg-amber-50/70 border border-amber-200/90 rounded-2xl p-5 sm:p-6 space-y-3"
                 data-testid="parish-service-card"
@@ -570,9 +570,9 @@ export default function PyhapaivaPage() {
                     <span>⛪</span>
                     <span>Jumalanpalvelus ja sana – {parishName}</span>
                   </h3>
-                  {(dayData.serviceInfo?.time || dayData.serviceInfo?.location) && (
+                  {(dayData.time || dayData.place) && (
                     <span className="text-xs font-bold bg-white text-amber-950 px-3 py-1 rounded-full border border-amber-300">
-                      {[dayData.serviceInfo.location, dayData.serviceInfo.time].filter(Boolean).join(' • ')}
+                      {[dayData.place, dayData.time].filter(Boolean).join(' • ')}
                     </span>
                   )}
                 </div>
@@ -597,6 +597,23 @@ export default function PyhapaivaPage() {
                   </div>
                 )}
               </div>
+            )}
+
+            {/* Roles for this holy day: role name and the person holding it */}
+            {Array.isArray(dayData.roles) && dayData.roles.length > 0 && (
+              <section className="bg-white border border-stone-200 rounded-2xl p-5 sm:p-6 space-y-3" data-testid="pyhapaiva-roles">
+                <h3 className="font-martti text-sm font-bold uppercase tracking-wider text-stone-800">
+                  Tehtävät
+                </h3>
+                <ul className="divide-y divide-stone-100">
+                  {dayData.roles.map((role, idx) => (
+                    <li key={`${role.name}-${idx}`} className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2 text-sm">
+                      <span className="font-semibold text-stone-800">{role.name}</span>
+                      <span className="text-stone-700">{role.holder || '–'}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             )}
 
             {/* Collect / Prayer of the Day (Päivän rukous) */}
