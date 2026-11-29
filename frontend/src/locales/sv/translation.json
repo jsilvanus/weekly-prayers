@@ -232,7 +232,7 @@
       "tab": "Bönbrev",
       "title": "Bönbrev",
       "intro": "Schemalägg veckovisa bönbrev för grupper: välj mottagargrupp, utskicksdatum och klockslag.",
-      "heading": "Utskick",
+      "heading": "Automatiska utskick",
       "desc": "Ett utskick skickas till vald mottagargrupp på angivna datum, eller varje vecka.",
       "new": "Nytt utskick",
       "edit": "Redigera",
@@ -302,7 +302,7 @@
         "name": "Utskickets namn",
         "target": "Mottagargrupp",
         "pickTarget": "Välj mottagargrupp…",
-        "targetLists": "Utskicksslistor",
+        "targetLists": "Mottagarlistor",
         "targetGroups": "Användargrupper",
         "noLists": "Skapa först en utskickslista eller välj en användargrupp.",
         "kind": "Schema",
@@ -338,7 +338,7 @@
         "sendHour": "Utskickstiden måste vara mellan 0 och 23."
       },
       "lists": {
-        "heading": "Utskicksslistor",
+        "heading": "Mottagarlistor",
         "desc": "Listorna är församlingens egna prenumerantlistor. Varje prenumerant behöver samtycke.",
         "new": "Ny lista",
         "edit": "Redigera",

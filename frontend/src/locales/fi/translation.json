@@ -232,7 +232,7 @@
       "tab": "Esirukousviestit",
       "title": "Esirukousviestit",
       "intro": "Ajasta viikoittaisia esirukousviestejä ryhmille: valitse kohderyhmä, lähetyspäivät ja kellonaika.",
-      "heading": "Viestit (mailingit)",
+      "heading": "Automaattilähetys",
       "desc": "Viesti lähetetään valitulle kohderyhmälle tiettyinä päivinä tai joka viikko.",
       "new": "Uusi viesti",
       "edit": "Muokkaa",
@@ -302,7 +302,7 @@
         "name": "Viestin nimi",
         "target": "Kohderyhmä",
         "pickTarget": "Valitse kohderyhmä…",
-        "targetLists": "Postituslistat",
+        "targetLists": "Vastaanottajalistat",
         "targetGroups": "Käyttäjäryhmät",
         "noLists": "Luo ensin postituslista tai valitse käyttäjäryhmä.",
         "kind": "Lähetystapa",
@@ -338,7 +338,7 @@
         "sendHour": "Lähetyskellonajan on oltava väliltä 0–23."
       },
       "lists": {
-        "heading": "Postituslistat",
+        "heading": "Vastaanottajalistat",
         "desc": "Listat ovat seurakunnan omia tilaajalistoja. Jokainen tilaaja tarvitsee suostumuksen.",
         "new": "Uusi lista",
         "edit": "Muokkaa",
