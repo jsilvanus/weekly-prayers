@@ -117,6 +117,25 @@ function HighlightManager() {
     }
   };
 
+  const handleToggleCarousel = async (prayer) => {
+    setActionLoading(prayer.id);
+    try {
+      const dates = getDatesForPrayer(prayer);
+      await api.updatePrayerHighlight(
+        prayer.id,
+        prayer.highlightPriority,
+        dates.startDate,
+        dates.endDate,
+        !prayer.showInCarousel
+      );
+      refetch();
+    } catch (error) {
+      alert(error.message);
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
   const handleCustomSubmit = (prayer) => {
     const val = parseInt(customZInputs[prayer.id], 10);
     if (!isNaN(val) && val >= 0) {
@@ -454,6 +473,17 @@ function HighlightManager() {
                       <span className="text-xs text-gray-500">
                         (Aktiivinen: {prayer.highlightStartDate || prayer.startDate} – {prayer.highlightEndDate || prayer.endDate})
                       </span>
+                    )}
+                    {isHighlighted && (
+                      <label className="flex items-center gap-1.5 text-xs text-gray-700 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(prayer.showInCarousel)}
+                          disabled={actionLoading === prayer.id}
+                          onChange={() => handleToggleCarousel(prayer)}
+                        />
+                        Näytä karusellissa
+                      </label>
                     )}
                   </div>
 

@@ -30,9 +30,10 @@ export default function PortalCarousel({
   onOpenPrayerModal,
   onOpenDailyVerseModal,
   activePrayersCount = 0,
+  highlightPrayers = [],
 }) {
   const { isModuleEnabled } = useTenant();
-  const { getModuleTitle } = useSettings();
+  const { getModuleTitle, highlightEmoji } = useSettings();
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
@@ -206,11 +207,32 @@ export default function PortalCarousel({
       }
     }
 
+    // Highlighted prayers flagged "show in carousel" (already filtered to active highlights)
+    for (const p of highlightPrayers || []) {
+      list.push({
+        id: `highlight-${p.id}`,
+        badge: `${highlightEmoji} Esirukousnosto`,
+        subBadge: p.type === 'staff' ? 'Työala' : 'Seurakuntalainen',
+        title: 'Nostettu esirukousaihe',
+        subtitle: p.ministryTag || p.authorName || '',
+        description: p.content,
+        gradient: 'from-amber-700 via-amber-800 to-stone-900 border-amber-500/40',
+        primaryCta: {
+          label: 'Kaikki esirukoukset',
+          icon: '📋',
+          to: '/prayers',
+        },
+        secondaryCta: null,
+      });
+    }
+
     return list;
   }, [
     carouselConfig?.slides,
     isModuleEnabled,
     getModuleTitle,
+    highlightEmoji,
+    highlightPrayers,
     devotion,
     currentHourData,
     currentHourMeta,

@@ -140,10 +140,15 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ approved: Boolean(isApproved), isApproved: Boolean(isApproved) }),
     }),
-  updatePrayerHighlight: (id, highlightPriority, startDate, endDate) =>
+  updatePrayerHighlight: (id, highlightPriority, startDate, endDate, showInCarousel) =>
     request(`/prayers/${id}/highlight`, {
       method: 'PUT',
-      body: JSON.stringify({ highlightPriority, startDate, endDate }),
+      body: JSON.stringify({
+        highlightPriority,
+        startDate,
+        endDate,
+        ...(typeof showInCarousel === 'boolean' ? { showInCarousel } : {}),
+      }),
     }),
   updatePrayerPriority: (id, highlightPriority, startDate, endDate) =>
     request(`/prayers/${id}/highlight`, {

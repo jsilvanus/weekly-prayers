@@ -816,7 +816,7 @@ router.post('/:id/approve', requireAuth, requireWorker, async (req, res, next) =
 router.put(['/:id/highlight', '/:id/priority'], requireAuth, requireCoordinator, async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { highlightPriority, startDate, endDate, highlightStartDate, highlightEndDate } = req.body;
+    const { highlightPriority, startDate, endDate, highlightStartDate, highlightEndDate, showInCarousel } = req.body;
 
     const priorityValue = parseInt(highlightPriority, 10);
     if (isNaN(priorityValue) || priorityValue < 0) {
@@ -854,7 +854,7 @@ router.put(['/:id/highlight', '/:id/priority'], requireAuth, requireCoordinator,
       }
     }
 
-    const updatedPrayer = await updatePrayerHighlight(id, priorityValue, finalStartDate, finalEndDate);
+    const updatedPrayer = await updatePrayerHighlight(id, priorityValue, finalStartDate, finalEndDate, showInCarousel);
 
     res.json({
       message: priorityValue > 0 ? 'Prayer highlighted successfully.' : 'Prayer highlight removed.',
@@ -864,6 +864,7 @@ router.put(['/:id/highlight', '/:id/priority'], requireAuth, requireCoordinator,
         highlightPriority: updatedPrayer.highlight_priority,
         highlightStartDate: updatedPrayer.highlight_start_date ? formatDate(new Date(updatedPrayer.highlight_start_date)) : null,
         highlightEndDate: updatedPrayer.highlight_end_date ? formatDate(new Date(updatedPrayer.highlight_end_date)) : null,
+        showInCarousel: !!updatedPrayer.show_in_carousel,
         content: displayContent(updatedPrayer),
         updatedAt: updatedPrayer.updated_at
       }
