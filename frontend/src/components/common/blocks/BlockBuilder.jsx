@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import BlockRenderer from './BlockRenderer';
+import { BIBLE_TRANSLATION } from '../../../utils/bible';
 
 export const BLOCK_PALETTE = [
   {
@@ -10,7 +11,7 @@ export const BLOCK_PALETTE = [
     defaultData: {
       reference: 'Ps. 23:1–2',
       text: 'Herra on minun paimeneni, ei minulta mitään puutu. Hän vie minut vihreille niityille, hän johtaa minut vetten ääreen, siellä saan levätä.',
-      translation: 'KR92',
+      translation: BIBLE_TRANSLATION,
     },
   },
   {
@@ -444,17 +445,9 @@ export default function BlockBuilder({ blocks = [], onChange, title = '' }) {
                           <label className="text-[11px] font-semibold text-stone-600">
                             Käännös
                           </label>
-                          <select
-                            value={data.translation || 'KR92'}
-                            onChange={(e) =>
-                              handleUpdateBlockData(idx, { translation: e.target.value })
-                            }
-                            className="input-field text-xs sm:text-sm"
-                          >
-                            <option value="KR92">KR92</option>
-                            <option value="KR38">KR38</option>
-                            <option value="UT2020">UT2020</option>
-                          </select>
+                          <div className="input-field text-xs sm:text-sm bg-stone-50 text-stone-700" data-testid="block-translation">
+                            {BIBLE_TRANSLATION}
+                          </div>
                         </div>
                         <div className="sm:col-span-3">
                           <label className="text-[11px] font-semibold text-stone-600">

@@ -6,6 +6,7 @@ import BlockBuilder from '../common/blocks/BlockBuilder';
 import { getYouTubeEmbedId } from '../common/blocks/BlockRenderer';
 import { ensureDevotionBlocks } from '../common/blocks/legacyDevotionAdapter';
 import { meditationClient } from '../common/blocks/meditationClient';
+import { BIBLE_TRANSLATION } from '../../utils/bible';
 
 export default function DevotionManager() {
   const { t } = useTranslation();
@@ -545,7 +546,7 @@ export default function DevotionManager() {
                                 data: {
                                   reference: 'Ps. 23:1',
                                   text: 'Herra on minun paimeneni, ei minulta mitään puutu.',
-                                  translation: 'KR92',
+                                  translation: BIBLE_TRANSLATION,
                                 },
                               },
                             ],

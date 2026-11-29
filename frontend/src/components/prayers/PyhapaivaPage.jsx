@@ -6,6 +6,7 @@ import { useSettings } from '../../context/SettingsContext';
 import { useAuth } from '../../context/AuthContext';
 import LandingHero from '../common/LandingHero';
 import LoadingSpinner from '../common/LoadingSpinner';
+import { BIBLE_TRANSLATION } from '../../utils/bible';
 
 const LITURGICAL_COLORS = {
   vihreä: {
@@ -132,9 +133,8 @@ export default function PyhapaivaPage() {
   const [selectedDate, setSelectedDate] = useState(() => {
     return searchParams.get('date') || getUpcomingSundayStr();
   });
-  const [translation, setTranslation] = useState(() => {
-    return searchParams.get('translation') || 'KR92';
-  });
+  // Only KR92 is offered for now; there is no translation switcher.
+  const translation = BIBLE_TRANSLATION;
   const [fontScale, setFontScale] = useState('normal'); // 'normal' | 'large' | 'xlarge'
   const [pewSheetMode, setPewSheetMode] = useState(() => searchParams.get('view') === 'pew-sheet');
 
@@ -186,7 +186,7 @@ export default function PyhapaivaPage() {
     }
     loadHolyDay();
     return () => { mounted = false; };
-  }, [selectedDate, translation, currentTenant?.slug]);
+  }, [selectedDate, currentTenant?.slug]);
 
   const handleSelectDate = (newDate) => {
     if (!newDate) return;
@@ -465,31 +465,12 @@ export default function PyhapaivaPage() {
           </div>
 
           <div className="px-6 sm:px-9 space-y-7">
-            {/* Toolbar: Translation Switcher, Font Size & Print Mode Toggle */}
+            {/* Toolbar: Translation label, Font Size & Print Mode Toggle */}
             <div className="no-print flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-stone-200">
-              {/* Bible Translation Switcher */}
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-stone-500">
-                  Raamatunkäännös:
-                </span>
-                <div className="inline-flex rounded-xl bg-stone-100 p-1 border border-stone-200">
-                  {['KR92', 'KR38', 'UT2020'].map((tr) => (
-                    <button
-                      key={tr}
-                      type="button"
-                      onClick={() => setTranslation(tr)}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
-                        translation === tr
-                          ? 'bg-white text-stone-900 shadow-xs'
-                          : 'text-stone-600 hover:text-stone-900'
-                      }`}
-                      data-testid={`translation-btn-${tr}`}
-                    >
-                      {tr}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              {/* Bible translation is fixed to KR92 for now */}
+              <span className="text-xs font-bold uppercase tracking-wider text-stone-500">
+                Raamatunkäännös: {BIBLE_TRANSLATION}
+              </span>
 
               {/* Font Scale & Pew Sheet Print Button */}
               <div className="flex items-center gap-2">
