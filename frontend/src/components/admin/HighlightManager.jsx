@@ -4,6 +4,7 @@ import { usePrayers } from '../../hooks/usePrayers';
 import { useSettings } from '../../context/SettingsContext';
 import { api } from '../../services/api';
 import DateRangeCalendar from '../common/DateRangeCalendar';
+import { todayStr as getTodayStr, rangeFromToday } from '../../utils/dates';
 
 function HighlightManager() {
   const { t } = useTranslation();
@@ -22,16 +23,11 @@ function HighlightManager() {
     ...prayers.public.filter((p) => p.isApproved).map((p) => ({ ...p, categoryLabel: 'parishioner' })),
   ];
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = getTodayStr();
 
   // Default to 1 week (today through today + 6 days = 7 days)
   const getDefaultDates = () => {
-    const now = new Date();
-    const end = new Date(now.getTime() + 6 * 24 * 60 * 60 * 1000);
-    return {
-      startDate: now.toISOString().split('T')[0],
-      endDate: end.toISOString().split('T')[0],
-    };
+    return rangeFromToday(7);
   };
 
   const getEffectiveHighlightStart = (p) => p.highlightStartDate || p.startDate || todayStr;
@@ -91,9 +87,8 @@ function HighlightManager() {
   };
 
   const setPresetDuration = (id, days) => {
-    const now = new Date();
-    const end = new Date(now.getTime() + (days - 1) * 24 * 60 * 60 * 1000);
-    setDatesForPrayer(id, now.toISOString().split('T')[0], end.toISOString().split('T')[0]);
+    const { startDate, endDate } = rangeFromToday(days);
+    setDatesForPrayer(id, startDate, endDate);
   };
 
   const handleSetPriority = async (id, priority, customStart = null, customEnd = null) => {
