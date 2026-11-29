@@ -6,6 +6,7 @@ import { useSettings } from '../../context/SettingsContext';
 import { useAuth } from '../../context/AuthContext';
 import LandingHero from '../common/LandingHero';
 import LoadingSpinner from '../common/LoadingSpinner';
+import GloriaPatri from '../common/GloriaPatri';
 
 const LITURGICAL_COLORS = {
   vihreä: {
@@ -597,14 +598,11 @@ export default function PyhapaivaPage() {
                 </div>
 
                 {dayData.psalm.gloriaPatri && (
-                  <div className={`text-stone-900 font-serif ${textSizeClass} pl-1 pt-2 border-t border-stone-200`} data-testid="pyhapaiva-gloria-patri">
-                    {dayData.psalm.gloriaPatri
-                      .replace(/,\s*niin kuin/, ',\nniin kuin')
-                      .split('\n')
-                      .map((gLine, gIdx) => (
-                        <p key={gIdx}>{gLine}</p>
-                      ))}
-                  </div>
+                  <GloriaPatri
+                    text={dayData.psalm.gloriaPatri}
+                    className={`text-stone-900 font-serif ${textSizeClass} pl-1 pt-2 border-t border-stone-200`}
+                    testId="pyhapaiva-gloria-patri"
+                  />
                 )}
 
                 {dayData.psalm.gloriaPatri && dayData.psalm.antiphon && (
