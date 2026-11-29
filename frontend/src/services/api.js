@@ -153,6 +153,7 @@ export const api = {
 
   // Counts
   getCounts: (tenant) => request(`/counts${tenant ? `?tenant=${tenant}` : ''}`),
+  getWeekCount: (week, year) => request(`/counts/week/${week}?year=${year}`),
   incrementCount: (tenantId) =>
     request('/counts/increment', {
       method: 'POST',
