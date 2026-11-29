@@ -27,6 +27,77 @@ export function getYouTubeEmbedId(url) {
   return match && match[2].length === 11 ? match[2] : null;
 }
 
+const ROSARY_DECADES = 5;
+const ROSARY_BEADS_PER_DECADE = 10;
+
+/**
+ * Builds the linear rosary string: optional cross, then five decades of
+ * small beads, each followed by a large separator bead. Each part is
+ * included only when its data flag is set.
+ */
+export function buildRosarySequence({ cross = false, small = false, large = false } = {}) {
+  const items = [];
+  if (cross) items.push({ kind: 'cross' });
+  for (let d = 0; d < ROSARY_DECADES; d += 1) {
+    if (small) {
+      for (let i = 0; i < ROSARY_BEADS_PER_DECADE; i += 1) items.push({ kind: 'small' });
+    }
+    if (large) items.push({ kind: 'large' });
+  }
+  return items;
+}
+
+/**
+ * Rosary options for the bead_sequence block (data.rosaryCross,
+ * data.rosarySmallBeads, data.rosaryLargeBeads, data.rosaryLargeBeadColor).
+ * Renders nothing when no rosary option is enabled, so existing prayer-bead
+ * blocks look exactly as before.
+ */
+function RosaryStrip({ data = {} }) {
+  const items = buildRosarySequence({
+    cross: data.rosaryCross === true,
+    small: data.rosarySmallBeads === true,
+    large: data.rosaryLargeBeads === true,
+  });
+  if (items.length === 0) return null;
+  const largeStyle = BEAD_COLORS[data.rosaryLargeBeadColor] || BEAD_COLORS.black;
+
+  return (
+    <div
+      aria-hidden="true"
+      className="flex items-center gap-1.5 overflow-x-auto py-2 px-2 justify-start sm:justify-center"
+    >
+      {items.map((item, idx) => {
+        if (item.kind === 'cross') {
+          return (
+            <svg
+              key={`cross-${idx}`}
+              viewBox="0 0 20 32"
+              className="shrink-0 w-4 h-6 sm:w-5 sm:h-7 text-stone-800"
+            >
+              <path d="M9 1h2v8h7v2h-7v20H9V11H2V9h7z" fill="currentColor" />
+            </svg>
+          );
+        }
+        if (item.kind === 'small') {
+          return (
+            <span
+              key={`small-${idx}`}
+              className={`shrink-0 w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full border ${BEAD_COLORS['pearl-small']}`}
+            />
+          );
+        }
+        return (
+          <span
+            key={`large-${idx}`}
+            className={`shrink-0 w-4 h-4 sm:w-5 sm:h-5 rounded-full border shadow-xs ${largeStyle}`}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
 /**
  * 1. Bead Sequence Block (Lönnebo Prayer Beads / Rosary / Custom Bead String)
  */
@@ -42,6 +113,7 @@ function BeadSequenceSubBlock({ data = {}, isPrint = false }) {
         <h4 className="font-serif font-bold text-base text-stone-900">
           📿 {data.title || `Rukousnauhan ${beads.length} helmeä`}
         </h4>
+        <RosaryStrip data={data} />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-serif">
           {beads.map((b, idx) => (
             <div key={idx} className="p-2 border border-stone-200 rounded">
@@ -76,6 +148,8 @@ function BeadSequenceSubBlock({ data = {}, isPrint = false }) {
           {safeIdx + 1} / {beads.length}
         </span>
       </div>
+
+      <RosaryStrip data={data} />
 
       {/* Horizontal Bead String */}
       <div className="flex items-center gap-2 overflow-x-auto py-3 px-2 scrollbar-thin justify-start sm:justify-center">

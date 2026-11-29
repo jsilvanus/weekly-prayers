@@ -9,6 +9,7 @@ import LandingHero from '../common/LandingHero';
 import EmbeddedIntercessionsModal from './EmbeddedIntercessionsModal';
 import NotationViewer from '../common/NotationViewer';
 import LoadingSpinner from '../common/LoadingSpinner';
+import GloriaPatri from '../common/GloriaPatri';
 import { FALLBACK_LITURGY_HOURS } from './liturgyFallback';
 
 const liturgicalColorsMap = {
@@ -364,9 +365,10 @@ export default function PrayerMomentPage() {
                       {p.text}
                     </p>
                     {currentHourData.gloriaPatri && (
-                      <p className="text-xs text-stone-600 italic pt-2 border-t border-stone-200">
-                        {currentHourData.gloriaPatri}
-                      </p>
+                      <GloriaPatri
+                        text={currentHourData.gloriaPatri}
+                        className="text-stone-900 font-serif text-sm sm:text-base pt-2 border-t border-stone-200"
+                      />
                     )}
                   </div>
                 ))}

@@ -6,6 +6,7 @@ import { useSettings } from '../../context/SettingsContext';
 import { useAuth } from '../../context/AuthContext';
 import LandingHero from '../common/LandingHero';
 import LoadingSpinner from '../common/LoadingSpinner';
+import GloriaPatri from '../common/GloriaPatri';
 
 const LITURGICAL_COLORS = {
   vihreä: {
@@ -618,7 +619,41 @@ export default function PyhapaivaPage() {
 
             {/* Psalms of the Day: slot 1 (catalogue/Anno) followed by filled extra slots 2-3 */}
             {dayData.psalm && (
-              <PsalmCard psalm={dayData.psalm} textSizeClass={textSizeClass} title="Päivän psalmi" testId="pyhapaiva-psalm" />
+              <section className="bg-stone-50 border border-stone-200 rounded-2xl p-5 sm:p-6 space-y-3" data-testid="pyhapaiva-psalm">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="font-martti text-sm font-bold uppercase tracking-wider text-stone-800 flex items-center gap-2">
+                    <span>🕊️</span>
+                    <span>Päivän psalmi</span>
+                  </h3>
+                  <span className="font-martti font-bold text-sm text-stone-900">
+                    {dayData.psalm.reference}
+                  </span>
+                </div>
+
+                {dayData.psalm.antiphon && (
+                  <div className="bg-white border-l-4 border-amber-500 p-3 rounded-r-xl text-xs sm:text-sm text-stone-800 italic">
+                    <strong>Antifoni:</strong> &rdquo;{dayData.psalm.antiphon}&rdquo;
+                  </div>
+                )}
+
+                <div className={`text-stone-900 font-serif ${textSizeClass} whitespace-pre-wrap pl-1`}>
+                  {dayData.psalm.text}
+                </div>
+
+                {dayData.psalm.gloriaPatri && (
+                  <GloriaPatri
+                    text={dayData.psalm.gloriaPatri}
+                    className={`text-stone-900 font-serif ${textSizeClass} pl-1 pt-2 border-t border-stone-200`}
+                    testId="pyhapaiva-gloria-patri"
+                  />
+                )}
+
+                {dayData.psalm.gloriaPatri && dayData.psalm.antiphon && (
+                  <div className="bg-white border-l-4 border-amber-500 p-3 rounded-r-xl text-xs sm:text-sm text-stone-800 italic">
+                    <strong>Antifoni:</strong> &rdquo;{dayData.psalm.antiphon}&rdquo;
+                  </div>
+                )}
+              </section>
             )}
             {(dayData.extraPsalms || []).map((extra, idx) => (
               <PsalmCard
