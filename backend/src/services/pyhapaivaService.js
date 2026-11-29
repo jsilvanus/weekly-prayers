@@ -743,6 +743,7 @@ export async function getHolyDayForDate({ date = null, tenant = null, translatio
     officialCollect: baseData.collect,
     isCustomCollect: Boolean(customCollect),
     psalm: baseData.psalm,
+    extraPsalms: hasActiveOverride ? normalizePsalmsExtra(overrideRow.psalms_extra) : [],
     readings: mergedReadings,
     translation: baseData.translation,
     availableTranslations: baseData.availableTranslations,
@@ -853,6 +854,20 @@ export async function listHolyDayOverrides(tenant = null) {
 }
 
 /**
+ * Normalise staff-entered extra psalms (slots 2 and 3). Empty entries are dropped, max 2 kept.
+ */
+export function normalizePsalmsExtra(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((p) => ({
+      reference: typeof p?.reference === 'string' ? p.reference.trim() : '',
+      text: typeof p?.text === 'string' ? p.text.trim() : ''
+    }))
+    .filter((p) => p.reference || p.text)
+    .slice(0, 2);
+}
+
+/**
  * Upsert a parish holy day override for a specific target_date
  */
 export async function saveHolyDayOverride(targetDate, data = {}, user = null) {
@@ -876,7 +891,8 @@ export async function saveHolyDayOverride(targetDate, data = {}, user = null) {
     readings_override = null,
     blocks = null,
     portal_position = null,
-    is_published = true
+    is_published = true,
+    psalms_extra // undefined = leave existing extra psalms untouched
   } = data;
 
   const cleanPortalPos = ['above', 'below'].includes(portal_position) ? portal_position : null;
@@ -886,12 +902,12 @@ export async function saveHolyDayOverride(targetDate, data = {}, user = null) {
       tenant_id, target_date, holy_day_code,
       custom_heading, custom_description, pastoral_reflection, custom_collect,
       custom_hymns, service_info, readings_override, blocks,
-      portal_position, is_published, updated_by_user_id, created_at, updated_at
+      portal_position, is_published, updated_by_user_id, psalms_extra, created_at, updated_at
     ) VALUES (
       $1, $2, $3,
       $4, $5, $6, $7,
       $8, $9, $10, $11,
-      $12, $13, $14, NOW(), NOW()
+      $12, $13, $14, COALESCE($15::jsonb, '[]'::jsonb), NOW(), NOW()
     )
     ON CONFLICT (tenant_id, target_date) DO UPDATE SET
       holy_day_code = COALESCE(EXCLUDED.holy_day_code, holy_day_overrides.holy_day_code),
@@ -906,6 +922,7 @@ export async function saveHolyDayOverride(targetDate, data = {}, user = null) {
       portal_position = EXCLUDED.portal_position,
       is_published = EXCLUDED.is_published,
       updated_by_user_id = EXCLUDED.updated_by_user_id,
+      psalms_extra = COALESCE($15::jsonb, holy_day_overrides.psalms_extra),
       updated_at = NOW()
     RETURNING *
   `;
@@ -924,7 +941,8 @@ export async function saveHolyDayOverride(targetDate, data = {}, user = null) {
     blocks ? JSON.stringify(blocks) : null,
     cleanPortalPos,
     is_published !== false,
-    user?.id || null
+    user?.id || null,
+    psalms_extra === undefined ? null : JSON.stringify(normalizePsalmsExtra(psalms_extra))
   ];
 
   const res = await query(sql, values);
