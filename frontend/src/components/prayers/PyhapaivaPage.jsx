@@ -121,6 +121,49 @@ async function fetchJson(endpoint) {
   return res.json();
 }
 
+function PsalmCard({ psalm, textSizeClass, title, testId }) {
+  return (
+  <section className="bg-stone-50 border border-stone-200 rounded-2xl p-5 sm:p-6 space-y-3" data-testid={testId}>
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h3 className="font-martti text-sm font-bold uppercase tracking-wider text-stone-800 flex items-center gap-2">
+        <span>🕊️</span>
+        <span>{title}</span>
+      </h3>
+      <span className="font-martti font-bold text-sm text-stone-900">
+        {psalm.reference}
+      </span>
+    </div>
+
+    {psalm.antiphon && (
+      <div className="bg-white border-l-4 border-amber-500 p-3 rounded-r-xl text-xs sm:text-sm text-stone-800 italic">
+        <strong>Antifoni:</strong> &rdquo;{psalm.antiphon}&rdquo;
+      </div>
+    )}
+
+    <div className={`text-stone-900 font-serif ${textSizeClass} whitespace-pre-wrap pl-1`}>
+      {psalm.text}
+    </div>
+
+    {psalm.gloriaPatri && (
+      <div className={`text-stone-900 font-serif ${textSizeClass} pl-1 pt-2 border-t border-stone-200`} data-testid="pyhapaiva-gloria-patri">
+        {psalm.gloriaPatri
+          .replace(/,\s*niin kuin/, ',\nniin kuin')
+          .split('\n')
+          .map((gLine, gIdx) => (
+            <p key={gIdx}>{gLine}</p>
+          ))}
+      </div>
+    )}
+
+    {psalm.gloriaPatri && psalm.antiphon && (
+      <div className="bg-white border-l-4 border-amber-500 p-3 rounded-r-xl text-xs sm:text-sm text-stone-800 italic">
+        <strong>Antifoni:</strong> &rdquo;{psalm.antiphon}&rdquo;
+      </div>
+    )}
+  </section>
+  );
+}
+
 const TRANSLATION = 'KR92';
 
 export default function PyhapaivaPage() {
@@ -591,7 +634,7 @@ export default function PyhapaivaPage() {
               </section>
             )}
 
-            {/* Psalm of the Day (Päivän psalmi) */}
+            {/* Psalms of the Day: slot 1 (catalogue/Anno) followed by filled extra slots 2-3 */}
             {dayData.psalm && (
               <section className="bg-stone-50 border border-stone-200 rounded-2xl p-5 sm:p-6 space-y-3" data-testid="pyhapaiva-psalm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -629,6 +672,15 @@ export default function PyhapaivaPage() {
                 )}
               </section>
             )}
+            {(dayData.extraPsalms || []).map((extra, idx) => (
+              <PsalmCard
+                key={`extra-psalm-${idx}`}
+                psalm={extra}
+                textSizeClass={textSizeClass}
+                title={`Päivän psalmi ${idx + 2}`}
+                testId={`pyhapaiva-psalm-${idx + 2}`}
+              />
+            ))}
 
             {/* Lectionary Readings: 1st Reading, 2nd Reading, Gospel */}
             <div className={`grid gap-6 ${pewSheetMode ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1'}`}>

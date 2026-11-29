@@ -494,6 +494,45 @@ const HOLY_DAY_CATALOG = {
 };
 
 /**
+ * Names of the Christmas-season days (Dec 24 – Jan 8) that have their own
+ * date, keyed by MM-DD. Follows the church calendar of anno-api (kirkkovuosi).
+ */
+const CHRISTMAS_SEASON_NAMES = {
+  '12-24': 'Jouluaatto',
+  '12-26': 'Tapaninpäivä',
+  '12-27': 'Apostoli Johanneksen päivä',
+  '12-28': 'Viattomien lasten päivä',
+  '12-31': 'Uudenvuodenaatto',
+  '01-01': 'Uudenvuodenpäivä',
+  '01-06': 'Loppiainen',
+};
+
+/** Whether a date is in the Christmas-season window handled by the fallback (Dec 26 – Jan 8). */
+export function isChristmasSeasonDate(d) {
+  const month = d.getMonth() + 1;
+  const day = d.getDate();
+  return (month === 12 && day >= 26) || (month === 1 && day <= 8);
+}
+
+/**
+ * Name of a Christmas-season day: a feast, a Sunday after Christmas, or the
+ * weekday material of the week (Dec 29–30 and Jan 2–8 use the Sundays after
+ * Christmas or Loppiainen). Returns null outside the window.
+ */
+export function christmasSeasonName(d) {
+  if (!isChristmasSeasonDate(d)) return null;
+  const mmdd = `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  // On a Sunday the Sunday is the day; Uudenvuodenaatto is an additional service
+  if (mmdd === '12-31' && d.getDay() === 0) return '1. sunnuntai joulusta';
+  if (CHRISTMAS_SEASON_NAMES[mmdd]) return CHRISTMAS_SEASON_NAMES[mmdd];
+  if (d.getMonth() === 0 && d.getDate() >= 7) return 'Loppiainen';
+  // Sunday or weekday in Dec 29 – Jan 5: the Sunday on or before the date decides
+  const sunday = new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay(), 12, 0, 0);
+  const second = sunday.getMonth() === 0 && sunday.getDate() >= 2 && sunday.getDate() <= 5;
+  return second ? '2. sunnuntai joulusta' : '1. sunnuntai joulusta';
+}
+
+/**
  * Determine the next or matching Sunday/Holy Day for a given date
  */
 export function resolveHolyDayKeyForDate(dateStr) {
@@ -504,6 +543,7 @@ export function resolveHolyDayKeyForDate(dateStr) {
 
   // Fixed major feasts
   if (month === 12 && (day === 24 || day === 25)) return 'christmas_day';
+  if (isChristmasSeasonDate(d)) return 'christmas_season';
 
   const firstAdvent = getFirstAdventSunday(year);
   const firstAdventStr = toDateString(firstAdvent);
@@ -541,8 +581,13 @@ export function getUpcomingSundayOrHolyDay(fromDateStr = null) {
  */
 export function buildFallbackHolyDayData(dateStr, translation = 'KR92') {
   const key = resolveHolyDayKeyForDate(dateStr);
-  const entry = HOLY_DAY_CATALOG[key] || HOLY_DAY_CATALOG.ordinary_sunday;
   const d = parseDateString(dateStr);
+  let entry = HOLY_DAY_CATALOG[key] || HOLY_DAY_CATALOG.ordinary_sunday;
+  if (key === 'christmas_season') {
+    entry = { ...HOLY_DAY_CATALOG.christmas_day, code: 'christmas_season', name: christmasSeasonName(d), season: 'Jouluaika' };
+  } else if (key === 'christmas_day' && d.getDate() === 24) {
+    entry = { ...entry, name: CHRISTMAS_SEASON_NAMES['12-24'] };
+  }
   const firstAdvent = getFirstAdventSunday(d.getFullYear());
   const churchYearStart = d >= firstAdvent ? d.getFullYear() : d.getFullYear() - 1;
   const lectionaryYear = ((churchYearStart - 1999) % 3) + 1;
@@ -731,6 +776,7 @@ export async function getHolyDayForDate({ date = null, tenant = null, translatio
     officialCollect: baseData.collect,
     isCustomCollect: Boolean(customCollect),
     psalm: baseData.psalm,
+    extraPsalms: hasActiveOverride ? normalizePsalmsExtra(overrideRow.psalms_extra) : [],
     readings: mergedReadings,
     translation: baseData.translation,
     availableTranslations: baseData.availableTranslations,
@@ -845,6 +891,20 @@ export async function listHolyDayOverrides(tenant = null) {
 }
 
 /**
+ * Normalise staff-entered extra psalms (slots 2 and 3). Empty entries are dropped, max 2 kept.
+ */
+export function normalizePsalmsExtra(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((p) => ({
+      reference: typeof p?.reference === 'string' ? p.reference.trim() : '',
+      text: typeof p?.text === 'string' ? p.text.trim() : ''
+    }))
+    .filter((p) => p.reference || p.text)
+    .slice(0, 2);
+}
+
+/**
  * Upsert a parish holy day override for a specific target_date
  */
 export async function saveHolyDayOverride(targetDate, data = {}, user = null) {
@@ -871,7 +931,8 @@ export async function saveHolyDayOverride(targetDate, data = {}, user = null) {
     is_published = true,
     time = null,
     place = null,
-    roles = null
+    roles = null,
+    psalms_extra // undefined = leave existing extra psalms untouched
   } = data;
 
   // Validation throws PyhapaivaValidationError (HTTP 400) before anything is written
@@ -886,12 +947,12 @@ export async function saveHolyDayOverride(targetDate, data = {}, user = null) {
       tenant_id, target_date, holy_day_code,
       custom_heading, custom_description, pastoral_reflection, custom_collect,
       custom_hymns, service_info, readings_override, blocks,
-      portal_position, is_published, updated_by_user_id, time, place, roles, created_at, updated_at
+      portal_position, is_published, updated_by_user_id, psalms_extra, time, place, roles, created_at, updated_at
     ) VALUES (
       $1, $2, $3,
       $4, $5, $6, $7,
       $8, $9, $10, $11,
-      $12, $13, $14, $15, $16, $17, NOW(), NOW()
+      $12, $13, $14, COALESCE($15::jsonb, '[]'::jsonb), $16, $17, $18, NOW(), NOW()
     )
     ON CONFLICT (tenant_id, target_date) DO UPDATE SET
       holy_day_code = COALESCE(EXCLUDED.holy_day_code, holy_day_overrides.holy_day_code),
@@ -906,6 +967,7 @@ export async function saveHolyDayOverride(targetDate, data = {}, user = null) {
       portal_position = EXCLUDED.portal_position,
       is_published = EXCLUDED.is_published,
       updated_by_user_id = EXCLUDED.updated_by_user_id,
+      psalms_extra = COALESCE($15::jsonb, holy_day_overrides.psalms_extra),
       time = EXCLUDED.time,
       place = EXCLUDED.place,
       roles = EXCLUDED.roles,
@@ -928,6 +990,7 @@ export async function saveHolyDayOverride(targetDate, data = {}, user = null) {
     cleanPortalPos,
     is_published !== false,
     user?.id || null,
+    psalms_extra === undefined ? null : JSON.stringify(normalizePsalmsExtra(psalms_extra)),
     cleanTime,
     cleanPlace,
     JSON.stringify(cleanRoles)
