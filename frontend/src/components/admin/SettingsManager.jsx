@@ -547,7 +547,7 @@ function SettingsManager() {
                     Nostaa kulloinkin vuorossa olevan päivän hartauden suoraan etusivulle luettavaksi.
                   </p>
                 </div>
-                <div className="inline-flex items-center gap-1 bg-slate-100 p-1 rounded-lg self-start">
+                <div className="inline-flex max-w-full flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-lg self-start">
                   {[
                     { id: 'none', label: 'Ei nostoa' },
                     { id: 'above', label: '⬆️ yläosa' },
@@ -583,7 +583,7 @@ function SettingsManager() {
                     Nostaa kuluvan/tulevan pyhäpäivän teeman, evankeliumin ja päivän rukouksen etusivulle.
                   </p>
                 </div>
-                <div className="inline-flex items-center gap-1 bg-slate-100 p-1 rounded-lg self-start">
+                <div className="inline-flex max-w-full flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-lg self-start">
                   {[
                     { id: 'none', label: 'Ei nostoa' },
                     { id: 'above', label: '⬆️ yläosa' },
@@ -631,7 +631,7 @@ function SettingsManager() {
                         <span>{med.icon}</span>
                         <span className="truncate">{med.title}</span>
                       </div>
-                      <div className="inline-flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg self-start">
+                      <div className="inline-flex max-w-full flex-wrap items-center gap-1 bg-slate-100 p-0.5 rounded-lg self-start">
                         {[
                           { id: 'none', label: 'Ei' },
                           { id: 'above', label: '⬆️ yläosa' },
