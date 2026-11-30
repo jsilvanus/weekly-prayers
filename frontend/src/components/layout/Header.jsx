@@ -21,8 +21,8 @@ const roleBadgeStyles = {
 function Header() {
   const { t, i18n } = useTranslation();
   const { user, isAuthenticated, login, logout, isWorkerOrAbove, isBishop, isDevotionAuthor, canAccessPrayerList } = useAuth();
-  const { settings, getModuleTitle } = useSettings();
-  const { currentTenant, isModuleEnabled } = useTenant();
+  const { settings } = useSettings();
+  const { currentTenant } = useTenant();
   const location = useLocation();
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -33,16 +33,6 @@ function Header() {
   const headerProminence = settings.header_prominence || 'parish';
   const showChurchLogo = settings.show_church_logo !== 'false';
   const showParishLogo = settings.show_parish_logo !== 'false';
-  const canSeeDisabled = isWorkerOrAbove || user?.role === 'admin';
-
-  const navModules = [
-    { id: 'prayers', to: '/prayers', activePaths: ['/prayers', '/esirukoukset'], icon: '🙏', defaultTitle: 'Esirukoukset' },
-    { id: 'pyhapaiva', to: '/pyhapaiva', activePaths: ['/pyhapaiva', '/kirkkovuosi', '/church-year'], icon: '⛪', defaultTitle: 'Pyhäpäivä' },
-    { id: 'bible', to: '/bible', activePaths: ['/bible', '/raamattu'], icon: '📖', defaultTitle: 'Raamattu & Sana' },
-    { id: 'hours', to: '/prayer-moment', activePaths: ['/prayer-moment', '/hetkirukous'], icon: '⏰', defaultTitle: 'Hetkirukous' },
-    { id: 'hartaus', to: '/hartaus', activePaths: ['/hartaus', '/devotion'], icon: '✍️', defaultTitle: 'Hartaus' },
-    { id: 'meditations', to: '/meditations', activePaths: ['/meditations', '/meditaatiot', '/hiljaisuus'], icon: '📿', defaultTitle: 'Meditaatiot' },
-  ];
 
   // Automatically close mobile menu on route change
   useEffect(() => {
@@ -157,33 +147,6 @@ function Header() {
 
           {/* Desktop Navigation & User Section (md and above) */}
           <nav className="hidden md:flex items-center gap-2 lg:gap-3.5">
-            {navModules.map((m) => {
-              const enabled = isModuleEnabled(m.id);
-              if (!enabled && !canSeeDisabled) return null;
-              const isActive = m.activePaths.includes(location.pathname);
-              const title = getModuleTitle(m.id, m.defaultTitle);
-
-              return (
-                <Link
-                  key={m.id}
-                  to={m.to}
-                  className={`text-xs md:text-sm font-medium transition-colors flex items-center gap-1 px-2 py-1 rounded-md ${
-                    isActive
-                      ? 'text-primary-800 bg-primary-50/80 font-semibold'
-                      : 'text-gray-700 hover:text-primary-700 hover:bg-gray-50'
-                  }`}
-                >
-                  <span>{m.icon}</span>
-                  <span>{title}</span>
-                  {!enabled && (
-                    <span className="ml-1 text-[10px] font-semibold text-amber-800 bg-amber-100/90 px-1.5 py-0.2 rounded-full border border-amber-300">
-                      Ei julkinen
-                    </span>
-                  )}
-                </Link>
-              );
-            })}
-
             {canAccessPrayerList && (
               <a
                 href={getIntercessionUrl()}
@@ -275,36 +238,6 @@ function Header() {
         <div className="md:hidden border-t border-gray-200 bg-white/98 backdrop-blur-md px-4 pt-3 pb-5 space-y-4 shadow-lg animate-fadeIn">
           {/* Navigation links */}
           <nav className="flex flex-col space-y-1">
-            {navModules.map((m) => {
-              const enabled = isModuleEnabled(m.id);
-              if (!enabled && !canSeeDisabled) return null;
-              const isActive = m.activePaths.includes(location.pathname);
-              const title = getModuleTitle(m.id, m.defaultTitle);
-
-              return (
-                <Link
-                  key={m.id}
-                  to={m.to}
-                  onClick={() => setIsMenuOpen(false)}
-                  className={`flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                    isActive
-                      ? 'bg-primary-50 text-primary-800 font-semibold'
-                      : 'text-gray-700 hover:text-primary-700 hover:bg-gray-50'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <span className="text-base">{m.icon}</span>
-                    <span>{title}</span>
-                  </div>
-                  {!enabled && (
-                    <span className="text-[10px] font-semibold text-amber-800 bg-amber-100/90 px-2 py-0.5 rounded-full border border-amber-300">
-                      Ei julkinen
-                    </span>
-                  )}
-                </Link>
-              );
-            })}
-
             {canAccessPrayerList && (
               <a
                 href={getIntercessionUrl()}
