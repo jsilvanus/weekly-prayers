@@ -1,68 +1,6 @@
 /**
- * Converts a legacy meditation or devotion object into a standard array of building blocks
- * if `item.blocks` is missing or empty.
+ * Devotions (hartaus) may be stored as legacy fields; convert them into building blocks.
  */
-
-export function ensureMeditationBlocks(meditation) {
-  if (!meditation) return [];
-  if (Array.isArray(meditation.blocks) && meditation.blocks.length > 0) {
-    return meditation.blocks;
-  }
-
-  const blocks = [];
-
-  if (Array.isArray(meditation.beads) && meditation.beads.length > 0) {
-    blocks.push({
-      id: `${meditation.id || 'med'}-beads`,
-      type: 'bead_sequence',
-      data: {
-        title: `Rukousnauhan ${meditation.beads.length} helmeä`,
-        beads: meditation.beads,
-      },
-    });
-  }
-
-  if (Array.isArray(meditation.strands) && meditation.strands.length > 0) {
-    blocks.push({
-      id: `${meditation.id || 'med'}-strands`,
-      type: 'multi_strand',
-      data: {
-        title: 'Nelisäikeinen seppele (Viersträhniger Kranz)',
-        strands: meditation.strands,
-        examples: meditation.examples || [],
-      },
-    });
-  }
-
-  if (meditation.breathingGuide) {
-    blocks.push({
-      id: `${meditation.id || 'med'}-breath`,
-      type: 'breathing_timer',
-      data: {
-        title: 'Hengitys ja Jeesus-rukous',
-        inBreath: 'Herra Jeesus Kristus, Jumalan Poika',
-        outBreath: 'Armahda minua syntistä',
-        alternativeShort: meditation.breathingGuide.alternativeShort,
-        cycleSeconds: 5,
-      },
-    });
-  }
-
-  if (Array.isArray(meditation.steps) && meditation.steps.length > 0) {
-    blocks.push({
-      id: `${meditation.id || 'med'}-steps`,
-      type: 'steps_guide',
-      data: {
-        title: meditation.title,
-        layout: meditation.id === 'jesus_prayer' ? 'grid' : 'cards',
-        steps: meditation.steps,
-      },
-    });
-  }
-
-  return blocks;
-}
-
 export function ensureDevotionBlocks(devotion) {
   if (!devotion) return [];
   if (Array.isArray(devotion.blocks) && devotion.blocks.length > 0) {

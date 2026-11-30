@@ -42,28 +42,31 @@ test('Christian & Lutheran Meditations Service & Building Blocks', async (t) => 
   await t.test('Lönnebo beads contains all 18 authentic pearls with prayers and colors', () => {
     const lonnebo = getMeditationById('lonnebo_beads');
     assert.ok(lonnebo);
-    assert.strictEqual(lonnebo.beads.length, 18, 'Lönnebo prayer beads must contain exactly 18 beads');
+    const beadsOf = (m) => m.blocks.find((b) => b.type === 'bead_sequence').data.beads;
+    const beads = beadsOf(lonnebo);
+    assert.strictEqual(beads.length, 18, 'Lönnebo prayer beads must contain exactly 18 beads');
 
-    const firstBead = lonnebo.beads[0];
+    const firstBead = beads[0];
     assert.strictEqual(firstBead.name, 'Jumala-helmi');
     assert.strictEqual(firstBead.color, 'gold');
     assert.ok(firstBead.prayer.length > 0);
 
-    const nightBead = lonnebo.beads.find((b) => b.color === 'black');
+    const nightBead = beads.find((b) => b.color === 'black');
     assert.ok(nightBead, 'Must include black night bead');
     assert.strictEqual(nightBead.name, 'Yön helmi');
 
-    const resBead = lonnebo.beads.find((b) => b.name === 'Ylösnousemuksen helmi');
+    const resBead = beads.find((b) => b.name === 'Ylösnousemuksen helmi');
     assert.ok(resBead, 'Must include resurrection bead');
   });
 
   await t.test('Luther catechism meditation contains 4-strand wreath methodology and examples', () => {
     const luther = getMeditationById('luther_wreath');
     assert.ok(luther);
-    assert.strictEqual(luther.strands.length, 4, 'Must contain 4 strands (Opiksi, Kiitokseksi, Tunnustukseksi, Pyynnöksi)');
-    assert.ok(luther.examples.length >= 2, 'Must have at least 2 worked examples');
+    const wreath = luther.blocks.find((b) => b.type === 'multi_strand').data;
+    assert.strictEqual(wreath.strands.length, 4, 'Must contain 4 strands (Opiksi, Kiitokseksi, Tunnustukseksi, Pyynnöksi)');
+    assert.ok(wreath.examples.length >= 2, 'Must have at least 2 worked examples');
 
-    const firstEx = luther.examples[0];
+    const firstEx = wreath.examples[0];
     assert.strictEqual(firstEx.strands.length, 4);
   });
 

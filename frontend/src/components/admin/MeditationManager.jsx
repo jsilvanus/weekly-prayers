@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useTenant } from '../../context/TenantContext';
 import BlockBuilder from '../common/blocks/BlockBuilder';
-import { ensureMeditationBlocks } from '../common/blocks/legacyDevotionAdapter';
 import { meditationClient } from '../common/blocks/meditationClient';
 
 export default function MeditationManager() {
@@ -73,7 +72,7 @@ export default function MeditationManager() {
       is_published: med.is_published !== false,
       is_system_template: Boolean(med.is_system_template),
       portal_position: med.portal_position || null,
-      blocks: JSON.parse(JSON.stringify(ensureMeditationBlocks(med))),
+      blocks: JSON.parse(JSON.stringify(Array.isArray(med.blocks) ? med.blocks : [])),
     });
     setFeedback(null);
   };
@@ -93,7 +92,7 @@ export default function MeditationManager() {
       display_order: (meditations.length + 1) * 10,
       is_published: true,
       portal_position: null,
-      blocks: JSON.parse(JSON.stringify(ensureMeditationBlocks(med))),
+      blocks: JSON.parse(JSON.stringify(Array.isArray(med.blocks) ? med.blocks : [])),
     });
     setFeedback(null);
   };
@@ -354,7 +353,7 @@ export default function MeditationManager() {
             <div className="p-8 text-center text-stone-500 text-sm">Ei meditaatioita.</div>
           ) : (
             meditations.map((med) => {
-              const blockCount = ensureMeditationBlocks(med).length;
+              const blockCount = Array.isArray(med.blocks) ? med.blocks.length : 0;
               return (
                 <div
                   key={med.id}
