@@ -112,6 +112,20 @@ export default function PortalPage() {
     return b + pa + st + pub;
   }, [prayers]);
 
+  // Highlighted prayers flagged for the carousel and active today
+  const carouselHighlights = useMemo(() => {
+    const todayStr = new Date().toISOString().split('T')[0];
+    return [...(prayers?.staff || []), ...(prayers?.public || []).filter((p) => p.isApproved !== false)]
+      .filter(
+        (p) =>
+          p.showInCarousel &&
+          (p.highlightPriority || 0) > 0 &&
+          (!p.highlightStartDate || p.highlightStartDate <= todayStr) &&
+          (!p.highlightEndDate || p.highlightEndDate >= todayStr)
+      )
+      .sort((a, b) => (b.highlightPriority || 0) - (a.highlightPriority || 0));
+  }, [prayers]);
+
   const aboveSections = useMemo(() => {
     return (portalConfig?.sections || [])
       .filter((s) => s.visible && s.position === 'above')
@@ -247,6 +261,7 @@ export default function PortalPage() {
         prayers={prayers}
         meditations={meditations}
         portalConfig={portalConfig}
+        highlightPrayers={carouselHighlights}
       />
 
       {/* 4. BELOW-CAROUSEL ZONE: Lifted Individual Items + Below-Carousel Module Sections */}
