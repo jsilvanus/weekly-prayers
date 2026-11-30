@@ -180,8 +180,8 @@ function Header() {
 
             {isAuthenticated ? (
               <div className="flex items-center gap-2">
-                <div className="flex items-center gap-1.5 max-w-[140px] truncate">
-                  <span className="text-xs text-gray-700 font-medium truncate" title={user?.name}>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="text-xs text-gray-700 font-medium whitespace-nowrap" title={user?.name}>
                     {user?.name}
                   </span>
                   {user?.role && (
