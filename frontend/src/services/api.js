@@ -183,6 +183,8 @@ export const api = {
 
   // Settings
   getSettings: () => request('/settings'),
+  getAnnoCacheStats: () => request('/settings/anno-cache'),
+  clearAnnoCache: () => request('/settings/anno-cache/clear', { method: 'POST' }),
   updateSettings: (settings) =>
     request('/settings', {
       method: 'PUT',

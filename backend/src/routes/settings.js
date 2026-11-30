@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { getAllSettings, updateSettings } from '../services/settingsService.js';
 import { requireAuth } from '../middleware/authenticate.js';
 import { requireAdmin } from '../middleware/authorize.js';
+import { annoCacheStats, clearAnnoCache } from '../services/annoCache.js';
 
 const router = Router();
 
@@ -27,6 +28,17 @@ router.put('/', requireAuth, requireAdmin, async (req, res, next) => {
   } catch (error) {
     next(error);
   }
+});
+
+// GET /api/settings/anno-cache - Anno API response cache state (admin only)
+router.get('/anno-cache', requireAuth, requireAdmin, (req, res) => {
+  res.json(annoCacheStats());
+});
+
+// POST /api/settings/anno-cache/clear - Empty the Anno API response cache (admin only)
+router.post('/anno-cache/clear', requireAuth, requireAdmin, (req, res) => {
+  const cleared = clearAnnoCache();
+  res.json({ cleared, ...annoCacheStats() });
 });
 
 // POST /api/settings/upload - Upload logo/crest image (admin or worker)
