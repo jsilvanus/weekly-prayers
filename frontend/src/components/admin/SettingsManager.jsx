@@ -14,20 +14,26 @@ import { withBasePath } from '../../services/api';
 import AnnoIntegrationSettings from './AnnoIntegrationSettings';
 
 const SETTINGS_TABS = [
-  { id: 'etusivu', label: '🏠 Etusivu' },
-  { id: 'yleiset', label: '⛪ Yleiset' },
-  { id: 'ilme', label: '🎨 Ilme' },
-  { id: 'integraatiot', label: '🔌 Integraatiot' }
+  { id: 'etusivu', label: 'Etusivu' },
+  { id: 'yleiset', label: 'Yleiset' },
+  { id: 'ilme', label: 'Ilme' },
+  { id: 'integraatiot', label: 'Integraatiot' }
 ];
 
-function SettingsManager() {
+export const SETTINGS_SECTION_IDS = SETTINGS_TABS.map((s) => s.id);
+
+// `section` pins one settings tab (used when the admin panel shows the tabs itself); without it the
+// component shows its own tab row.
+function SettingsManager({ section = null }) {
   const { t, i18n } = useTranslation();
   const { settings, palettes, saveSettings } = useSettings();
 
   const [formData, setFormData] = useState({ ...settings });
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState(null);
-  const [tab, setTab] = useState('etusivu');
+  const [selectedTab, setTab] = useState('etusivu');
+  const tab = SETTINGS_SECTION_IDS.includes(section) ? section : selectedTab;
+  const showTabRow = !SETTINGS_SECTION_IDS.includes(section);
 
   useEffect(() => {
     if (settings && Object.keys(settings).length > 0) {
@@ -234,6 +240,7 @@ function SettingsManager() {
         </p>
       </div>
 
+      {showTabRow && (
       <div role="tablist" aria-label="Seurakunnan asetusten välilehdet" className="flex flex-wrap gap-2 max-w-full">
         {SETTINGS_TABS.map((t) => (
           <button
@@ -252,6 +259,7 @@ function SettingsManager() {
           </button>
         ))}
       </div>
+      )}
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {tab === 'etusivu' && (

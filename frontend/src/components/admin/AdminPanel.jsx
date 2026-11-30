@@ -9,6 +9,12 @@ import PastorPrayerForm from './PastorPrayerForm';
 import BishopPrayerForm from './BishopPrayerForm';
 import HighlightManager from './HighlightManager';
 import SettingsManager from './SettingsManager';
+
+// One settings tab each, shown directly in the admin tab row
+const EtusivuSettings = () => <SettingsManager section="etusivu" />;
+const YleisetSettings = () => <SettingsManager section="yleiset" />;
+const IlmeSettings = () => <SettingsManager section="ilme" />;
+const IntegraatiotSettings = () => <SettingsManager section="integraatiot" />;
 import MailingManager from './MailingManager';
 import PrayerStats from './PrayerStats';
 import TenantManager from './TenantManager';
@@ -117,13 +123,16 @@ export default function AdminPanel() {
     // 5. Yleiset asetukset (General Settings)
     const generalSubTabs = [];
     if (isCoordinatorOrAbove) {
-      generalSubTabs.push({ id: 'settings', label: 'Seurakunnan asetukset', component: SettingsManager });
+      generalSubTabs.push({ id: 'settings', label: 'Etusivu', component: EtusivuSettings });
+      generalSubTabs.push({ id: 'settings_general', label: 'Yleiset', component: YleisetSettings });
+      generalSubTabs.push({ id: 'settings_look', label: 'Ilme', component: IlmeSettings });
+      generalSubTabs.push({ id: 'settings_integrations', label: 'Integraatiot', component: IntegraatiotSettings });
       generalSubTabs.push({ id: 'mailing', label: t('admin.mailing.tab'), component: MailingManager });
       generalSubTabs.push({ id: 'stats', label: t('admin.stats.tab'), component: PrayerStats });
     }
     if (isAdmin) {
       generalSubTabs.push({ id: 'users', label: t('admin.users.title') || 'Käyttäjähallinta & roolit', component: UserManager });
-      generalSubTabs.push({ id: 'tenants', label: '🏛️ Seurakunnat (Tenants)', component: TenantManager });
+      generalSubTabs.push({ id: 'tenants', label: 'Alustan hallinta', component: TenantManager });
     }
 
     if (generalSubTabs.length > 0) {
