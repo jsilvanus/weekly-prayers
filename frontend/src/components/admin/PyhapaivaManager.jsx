@@ -509,11 +509,11 @@ export default function PyhapaivaManager() {
               <p className="text-[11px] text-amber-900">
                 Voit nostaa tämän pyhäpäivän teeman suoraan seurakunnan etusivulle (`/`) joko karusellin yläpuolelle tai alapuolelle.
               </p>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 min-w-0 max-w-full">
                 {[
                   { id: 'none', label: 'Ei erillistä nostoa' },
-                  { id: 'above', label: '⬆️ Karusellin yläpuolella' },
-                  { id: 'below', label: '⬇️ Karusellin alapuolella' },
+                  { id: 'above', label: '⬆️ yläosa' },
+                  { id: 'below', label: '⬇️ alaosa' },
                   { id: 'carousel', label: '🎠 Karusellin diana' }
                 ].map((opt) => (
                   <button
@@ -851,7 +851,7 @@ export default function PyhapaivaManager() {
                       </div>
                       {ov.portal_position && (
                         <span className="shrink-0 text-[10px] font-bold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full">
-                          📌 {ov.portal_position === 'above' ? 'Yläpuoli' : ov.portal_position === 'carousel' ? 'Karuselli' : 'Alapuoli'}
+                          📌 {ov.portal_position === 'above' ? 'yläosa' : ov.portal_position === 'carousel' ? 'karuselli' : 'alaosa'}
                         </span>
                       )}
                     </div>

@@ -350,8 +350,8 @@ export default function DevotionManager() {
                 className="input text-sm"
               >
                 <option value="">Ei nostoa</option>
-                <option value="above">⬆️ Karusellin yläpuolelle</option>
-                <option value="below">⬇️ Karusellin alapuolelle</option>
+                <option value="above">⬆️ yläosa</option>
+                <option value="below">⬇️ alaosa</option>
                 <option value="carousel">🎠 Karusellin diana</option>
               </select>
             </div>
@@ -827,8 +827,8 @@ export default function DevotionManager() {
                           }`}
                         >
                           <option value="">Ei nostoa</option>
-                          <option value="above">⬆️ Karusellin yläpuolella</option>
-                          <option value="below">⬇️ Karusellin alapuolella</option>
+                          <option value="above">⬆️ yläosa</option>
+                          <option value="below">⬇️ alaosa</option>
                           <option value="carousel">🎠 Karusellin diana</option>
                         </select>
                       </td>
