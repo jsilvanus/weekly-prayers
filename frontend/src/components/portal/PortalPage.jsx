@@ -8,6 +8,7 @@ import { useAuth } from '../../context/AuthContext';
 import { usePrayers } from '../../hooks/usePrayers';
 import { usePrayerCount } from '../../hooks/usePrayerCount';
 import PortalCarousel from './PortalCarousel';
+import { todayStr as getLocalTodayStr } from '../../utils/dates';
 import PortalLiftedItems from './PortalLiftedItems';
 import PortalSectionRenderer from './PortalSectionRenderer';
 import PrayerModal from '../prayers/PrayerModal';
@@ -110,6 +111,20 @@ export default function PortalPage() {
     const st = prayers?.staff?.length || 0;
     const pub = (prayers?.public || []).filter((p) => p.isApproved !== false).length;
     return b + pa + st + pub;
+  }, [prayers]);
+
+  // Highlighted prayers flagged for the carousel and active today
+  const carouselHighlights = useMemo(() => {
+    const todayStr = getLocalTodayStr();
+    return [...(prayers?.staff || []), ...(prayers?.public || []).filter((p) => p.isApproved !== false)]
+      .filter(
+        (p) =>
+          p.showInCarousel &&
+          (p.highlightPriority || 0) > 0 &&
+          (!p.highlightStartDate || p.highlightStartDate <= todayStr) &&
+          (!p.highlightEndDate || p.highlightEndDate >= todayStr)
+      )
+      .sort((a, b) => (b.highlightPriority || 0) - (a.highlightPriority || 0));
   }, [prayers]);
 
   const aboveSections = useMemo(() => {
@@ -247,6 +262,7 @@ export default function PortalPage() {
         prayers={prayers}
         meditations={meditations}
         portalConfig={portalConfig}
+        highlightPrayers={carouselHighlights}
       />
 
       {/* 4. BELOW-CAROUSEL ZONE: Lifted Individual Items + Below-Carousel Module Sections */}

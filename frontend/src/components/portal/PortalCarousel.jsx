@@ -32,6 +32,7 @@ export function buildPrayerSlides(prayers) {
     .sort((a, b) => (a.portalOrder || a.portal_order || 0) - (b.portalOrder || b.portal_order || 0))
     .map((p) => ({
       id: `prayer-${p.id}`,
+      prayerId: p.id,
       badge: PRAYER_SLIDE_BADGES[p.type] || '🙏 Esirukous',
       subBadge: p.type === 'staff' && p.ministryGroup ? p.ministryGroup : 'Rukoillaan tällä viikolla',
       title: 'Rukoillaan yhdessä',
@@ -104,9 +105,10 @@ export default function PortalCarousel({
   prayers = null,
   meditations = [],
   portalConfig = null,
+  highlightPrayers = [],
 }) {
   const { isModuleEnabled } = useTenant();
-  const { getModuleTitle } = useSettings();
+  const { getModuleTitle, highlightEmoji } = useSettings();
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
@@ -286,11 +288,35 @@ export default function PortalCarousel({
       }
     }
 
-    return [...list, ...buildPrayerSlides(prayers), ...buildMeditationSlides(meditations, portalConfig)];
+    // Highlighted prayers flagged "show in carousel" (already filtered to active highlights)
+    for (const p of highlightPrayers || []) {
+      list.push({
+        id: `highlight-${p.id}`,
+        badge: `${highlightEmoji} Esirukousnosto`,
+        subBadge: p.type === 'staff' ? 'Työala' : 'Seurakuntalainen',
+        title: 'Nostettu esirukousaihe',
+        subtitle: p.ministryTag || p.authorName || '',
+        description: p.content,
+        gradient: 'from-amber-700 via-amber-800 to-stone-900 border-amber-500/40',
+        primaryCta: {
+          label: 'Kaikki esirukoukset',
+          icon: '📋',
+          to: '/prayers',
+        },
+        secondaryCta: null,
+      });
+    }
+
+    // A prayer that is both highlighted-for-carousel and lifted into it shows once.
+    const highlightIds = new Set((highlightPrayers || []).map((p) => p.id));
+    const liftedPrayerSlides = buildPrayerSlides(prayers).filter((sl) => !highlightIds.has(sl.prayerId));
+    return [...list, ...liftedPrayerSlides, ...buildMeditationSlides(meditations, portalConfig)];
   }, [
     carouselConfig?.slides,
     isModuleEnabled,
     getModuleTitle,
+    highlightEmoji,
+    highlightPrayers,
     devotion,
     currentHourData,
     currentHourMeta,
