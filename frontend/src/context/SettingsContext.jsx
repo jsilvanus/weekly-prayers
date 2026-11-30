@@ -172,8 +172,8 @@ export const DEFAULT_PORTAL_CONFIG = {
       { id: 'prayers', visible: true, order: 4 }
     ]
   },
-  liftActiveDevotion: 'none', // 'none' | 'above' | 'below'
-  liftCurrentPyhapaiva: 'none', // 'none' | 'above' | 'below'
+  liftActiveDevotion: 'none', // 'none' | 'above' | 'below' | 'carousel'
+  liftCurrentPyhapaiva: 'none', // 'none' | 'above' | 'below' | 'carousel'
   liftedMeditations: {}, // { [meditationId]: 'above' | 'below' | 'none' }
   sections: [
     { id: 'hartaus', visible: true, position: 'below', order: 1 },
@@ -228,10 +228,10 @@ export function parsePortalConfig(rawVal) {
       autoPlayMs: typeof parsed?.carousel?.autoPlayMs === 'number' ? parsed.carousel.autoPlayMs : 7000,
       slides: mergedSlides
     },
-    liftActiveDevotion: ['above', 'below', 'none'].includes(parsed?.liftActiveDevotion)
+    liftActiveDevotion: ['above', 'below', 'carousel', 'none'].includes(parsed?.liftActiveDevotion)
       ? parsed.liftActiveDevotion
       : 'none',
-    liftCurrentPyhapaiva: ['above', 'below', 'none'].includes(parsed?.liftCurrentPyhapaiva)
+    liftCurrentPyhapaiva: ['above', 'below', 'carousel', 'none'].includes(parsed?.liftCurrentPyhapaiva)
       ? parsed.liftCurrentPyhapaiva
       : 'none',
     liftedMeditations:
