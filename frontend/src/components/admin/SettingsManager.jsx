@@ -11,6 +11,14 @@ import {
 import { ChurchCircleLogo, LocalParishLogo, PastorSealLogo } from '../../assets/churchIcons';
 import { CHURCH_LOGO_VARIANTS, resolveChurchLogoVariant } from '../../utils/churchLogo';
 import { withBasePath } from '../../services/api';
+import AnnoIntegrationSettings from './AnnoIntegrationSettings';
+
+const SETTINGS_TABS = [
+  { id: 'etusivu', label: '🏠 Etusivu' },
+  { id: 'yleiset', label: '⛪ Yleiset' },
+  { id: 'ilme', label: '🎨 Ilme' },
+  { id: 'integraatiot', label: '🔌 Integraatiot' }
+];
 
 function SettingsManager() {
   const { t, i18n } = useTranslation();
@@ -19,6 +27,7 @@ function SettingsManager() {
   const [formData, setFormData] = useState({ ...settings });
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState(null);
+  const [tab, setTab] = useState('etusivu');
 
   useEffect(() => {
     if (settings && Object.keys(settings).length > 0) {
@@ -218,14 +227,35 @@ function SettingsManager() {
     <div className="space-y-6">
       <div className="border-b border-gray-200 pb-4">
         <h2 className="font-martti text-xl font-bold text-primary-900">
-          Seurakunnan asetukset ja kirkon graafinen ilme
+          Seurakunnan asetukset
         </h2>
         <p className="text-xs text-gray-600 mt-1">
-          Määritä seurakunnan nimi, viralliset logot ja kieliversiot, Suomen ev.lut. kirkon graafisen ohjeiston väripaletti, kirkkoherran ja piispan tiedot sekä työalojen ryhmittelyt.
+          Etusivu: näkyvät osiot, karuselli ja nostot. Yleiset: seurakunnan nimi, kirkkoherra ja piispa, työalat. Ilme: värit ja logot. Integraatiot: ulkoiset rajapinnat.
         </p>
       </div>
 
+      <div role="tablist" aria-label="Seurakunnan asetusten välilehdet" className="flex flex-wrap gap-2 max-w-full">
+        {SETTINGS_TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.id}
+            onClick={() => setTab(t.id)}
+            className={`px-3 py-1.5 rounded-full text-sm font-semibold border transition-colors ${
+              tab === t.id
+                ? 'bg-navy-900 text-white border-navy-900'
+                : 'bg-white text-stone-700 border-stone-300 hover:bg-stone-100'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
       <form onSubmit={handleSubmit} className="space-y-6">
+        {tab === 'etusivu' && (
+          <>
         {/* Moduulien hallinta */}
         <div className="card">
           <h3 className="font-martti font-bold text-sm text-gray-900 uppercase tracking-wide mb-2 flex items-center gap-2">
@@ -440,7 +470,7 @@ function SettingsManager() {
                   hartaus: { icon: '🕯️', title: 'Päivän hartaus', desc: 'Nostaa tämän päivän hartauden pikalukupainikkeella' },
                   hours: { icon: '🕊️', title: 'Hetkirukous juuri nyt', desc: 'Kellonajan mukainen rukoushetki ja "Rukoile nyt" -painike' },
                   pyhapaiva: { icon: '⛪', title: 'Pyhäpäivä & evankeliumi', desc: 'Sunnuntain/pyhäpäivän teema, liturginen väri ja tekstit' },
-                  prayers: { icon: '🙏', title: 'Rukousyhteisö & laskuri', desc: '"Jätä rukouspyyntö" -pikapainike ja "Olen rukoillut" -laskuri' }
+                  prayers: { icon: '🙏', title: 'Rukousyhteisö & tilastot', desc: '"Jätä rukouspyyntö" -pikapainike ja "Olen rukoillut" -laskuri' }
                 }[slide.id] || { icon: '✨', title: slide.id, desc: '' };
 
                 return (
@@ -517,7 +547,7 @@ function SettingsManager() {
                     Nostaa kulloinkin vuorossa olevan päivän hartauden suoraan etusivulle luettavaksi.
                   </p>
                 </div>
-                <div className="inline-flex items-center gap-1 bg-slate-100 p-1 rounded-lg self-start">
+                <div className="inline-flex max-w-full flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-lg self-start">
                   {[
                     { id: 'none', label: 'Ei nostoa' },
                     { id: 'above', label: '⬆️ yläosa' },
@@ -553,7 +583,7 @@ function SettingsManager() {
                     Nostaa kuluvan/tulevan pyhäpäivän teeman, evankeliumin ja päivän rukouksen etusivulle.
                   </p>
                 </div>
-                <div className="inline-flex items-center gap-1 bg-slate-100 p-1 rounded-lg self-start">
+                <div className="inline-flex max-w-full flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-lg self-start">
                   {[
                     { id: 'none', label: 'Ei nostoa' },
                     { id: 'above', label: '⬆️ yläosa' },
@@ -601,7 +631,7 @@ function SettingsManager() {
                         <span>{med.icon}</span>
                         <span className="truncate">{med.title}</span>
                       </div>
-                      <div className="inline-flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg self-start">
+                      <div className="inline-flex max-w-full flex-wrap items-center gap-1 bg-slate-100 p-0.5 rounded-lg self-start">
                         {[
                           { id: 'none', label: 'Ei' },
                           { id: 'above', label: '⬆️ yläosa' },
@@ -863,6 +893,10 @@ function SettingsManager() {
           </div>
         </div>
 
+          </>
+        )}
+        {tab === 'yleiset' && (
+          <>
         {/* 1. Parish Details & Clergy */}
         <div className="card">
           <h3 className="font-martti font-bold text-sm text-gray-900 uppercase tracking-wide mb-3 flex items-center gap-2">
@@ -1025,6 +1059,10 @@ function SettingsManager() {
           </div>
         </div>
 
+          </>
+        )}
+        {tab === 'ilme' && (
+          <>
         {/* 2. Color Palettes and EVL Guidelines */}
         <div className="card">
           <h3 className="font-martti font-bold text-sm text-gray-900 uppercase tracking-wide mb-1 flex items-center gap-2">
@@ -1502,6 +1540,11 @@ function SettingsManager() {
           </div>
         </div>
 
+          </>
+        )}
+        {tab === 'integraatiot' && <AnnoIntegrationSettings />}
+        {tab === 'yleiset' && (
+          <>
         {/* 4. Työalat ja ryhmät (Ministries and Groups Management) */}
         <div className="card space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3">
@@ -1684,6 +1727,8 @@ function SettingsManager() {
           </div>
         </div>
 
+          </>
+        )}
         {/* Save button and messages */}
         <div className="flex items-center justify-between pt-2">
           {message ? (

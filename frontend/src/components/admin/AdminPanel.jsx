@@ -72,7 +72,7 @@ export default function AdminPanel() {
         label: t('nav.bible') || 'Raamattu & Sana',
         icon: '📖',
         subTabs: [
-          { id: 'bible_hub', label: 'Raamatuntekstit & Anno API', component: BibleManager },
+          { id: 'bible_hub', label: 'Raamatuntekstit', component: BibleManager },
         ],
       });
     }
@@ -117,7 +117,7 @@ export default function AdminPanel() {
     // 5. Yleiset asetukset (General Settings)
     const generalSubTabs = [];
     if (isCoordinatorOrAbove) {
-      generalSubTabs.push({ id: 'settings', label: 'Seurakunnan asetukset & ilme', component: SettingsManager });
+      generalSubTabs.push({ id: 'settings', label: 'Seurakunnan asetukset', component: SettingsManager });
       generalSubTabs.push({ id: 'mailing', label: t('admin.mailing.tab'), component: MailingManager });
       generalSubTabs.push({ id: 'stats', label: t('admin.stats.tab'), component: PrayerStats });
     }

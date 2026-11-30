@@ -229,8 +229,8 @@
       "highlightsOnly": "Tulosta vain nostot"
     },
     "stats": {
-      "tab": "Rukouslaskuri",
-      "heading": "Rukouslaskuri",
+      "tab": "Tilastot",
+      "heading": "Tilastot",
       "desc": "Kuinka monta kertaa seurakuntalaiset ovat painaneet \"Olen rukoillut\" -painiketta. Vain lukumäärät.",
       "thisWeek": "Tämä viikko (vko {{week}}, {{year}})",
       "thisYear": "Koko vuosi {{year}}",
