@@ -1,4 +1,26 @@
 import { getSetting } from './settingsService.js';
+import { getCachedAnno, setCachedAnno } from './annoCache.js';
+
+/**
+ * GET an Anno API endpoint. Successful JSON responses are cached for one week;
+ * failures are not, so the next request tries the API again.
+ * @returns {Promise<any|null>} parsed JSON, or null when the request fails
+ */
+async function fetchAnnoJson(endpoint) {
+  const hit = getCachedAnno(endpoint);
+  if (hit !== undefined) return hit;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 2500);
+  try {
+    const res = await fetch(endpoint, { signal: controller.signal });
+    if (!res.ok) return null;
+    const json = await res.json();
+    setCachedAnno(endpoint, json);
+    return json;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
 
 // Realistic, authentic Finnish Evangelical Lutheran Kirkkokäsikirja liturgical data
 const GLORIA_PATRI = 'Kunnia Isälle ja Pojalle ja Pyhälle Hengelle, niin kuin oli alussa, nyt on ja aina, iankaikkisesta iankaikkiseen. Aamen.';
@@ -236,7 +258,8 @@ export function getNearestHourName(hourNumber = new Date().getHours()) {
  * Fetch day information from Anno API with fallback
  */
 export async function fetchDayFromAnno(dateStr) {
-  const isEnabled = await getSetting('anno_api_url_enabled', 'true');
+  // Same toggle as fetchLectionaryFromAnno: the admin UI saves anno_api_enabled
+  const isEnabled = await getSetting('anno_api_enabled', 'true');
   const apiUrl = await getSetting('anno_api_url', process.env.ANNO_API_URL || 'http://localhost:3000');
 
   if (isEnabled === 'false' || isEnabled === false) {
@@ -248,13 +271,8 @@ export async function fetchDayFromAnno(dateStr) {
     : `${apiUrl.replace(/\/$/, '')}/api/v1/today`;
 
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 2500);
-    const res = await fetch(endpoint, { signal: controller.signal });
-    clearTimeout(timeout);
-
-    if (res.ok) {
-      const data = await res.json();
+    const data = await fetchAnnoJson(endpoint);
+    if (data) {
       return {
         holyDay: {
           name: data.holyDay?.name || data.weekdayMaterial?.name || FALLBACK_LITURGICAL_DATA.holyDay.name,
@@ -295,13 +313,8 @@ export async function fetchLectionaryFromAnno(dateStr) {
     : `${apiUrl.replace(/\/$/, '')}/api/v1/today/lectionary`;
 
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 2500);
-    const res = await fetch(endpoint, { signal: controller.signal });
-    clearTimeout(timeout);
-
-    if (res.ok) {
-      const json = await res.json();
+    const json = await fetchAnnoJson(endpoint);
+    if (json) {
       const l = json.lectionary || json;
       const fb = FALLBACK_LITURGICAL_DATA.lectionary;
 
