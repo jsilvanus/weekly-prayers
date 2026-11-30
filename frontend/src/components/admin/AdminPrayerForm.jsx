@@ -197,6 +197,7 @@ export default function AdminPrayerForm({ onSuccess }) {
             { id: null, label: 'Ei nostoa' },
             { id: 'above', label: '⬆️ Karusellin yläpuolella' },
             { id: 'below', label: '⬇️ Karusellin alapuolella' },
+            { id: 'carousel', label: '🎠 Karusellin diana' },
           ].map((opt) => (
             <button
               key={String(opt.id)}

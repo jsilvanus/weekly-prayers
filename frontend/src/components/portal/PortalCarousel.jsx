@@ -44,6 +44,45 @@ export function buildPrayerSlides(prayers) {
     }));
 }
 
+/** Meditations lifted into the carousel (database position or tenant portal config). */
+export function buildMeditationSlides(meditations, portalConfig) {
+  const cfg = portalConfig?.liftedMeditations || {};
+  return (meditations || [])
+    .filter((m) => {
+      const dbPos = m.portal_position || m.portalPosition;
+      const cfgPos = cfg[m.id] || cfg[m.template_key] || cfg[m.slug];
+      return (dbPos || (cfgPos && cfgPos !== 'none' ? cfgPos : null)) === 'carousel';
+    })
+    .map((m) => ({
+      id: `meditation-${m.id}`,
+      badge: '🧘 Meditaatio',
+      subBadge: 'Hiljentymisen hetki',
+      title: m.title,
+      subtitle: null,
+      description: m.short_description || m.introduction || '',
+      gradient: 'from-teal-800 via-emerald-900 to-slate-900 border-teal-500/40',
+      primaryCta: {
+        label: 'Aloita harjoitus',
+        icon: '🧘',
+        to: `/meditations?tab=${encodeURIComponent(m.slug || m.template_key || m.id)}`,
+      },
+      secondaryCta: null,
+    }));
+}
+
+/** Ids of the built-in slides that are forced into the carousel because the item is lifted into it. */
+export function liftedSlideIds({ devotion, pyhapaivaData, bibleData, portalConfig }) {
+  const devPos = devotion?.portal_position || devotion?.portalPosition ||
+    (portalConfig?.liftActiveDevotion !== 'none' ? portalConfig?.liftActiveDevotion : null);
+  const pyhaPos = pyhapaivaData?.portal_position || pyhapaivaData?.portalPosition ||
+    pyhapaivaData?.override?.portal_position ||
+    (portalConfig?.liftCurrentPyhapaiva !== 'none' ? portalConfig?.liftCurrentPyhapaiva : null);
+  const ids = new Set();
+  if (devotion && devPos === 'carousel') ids.add('hartaus');
+  if ((pyhapaivaData || bibleData?.liturgicalInfo) && pyhaPos === 'carousel') ids.add('pyhapaiva');
+  return ids;
+}
+
 const HOUR_META = {
   morning: { icon: '🌅', title: 'Aamurukous (Laudes)', slot: '06:00 – 10:00' },
   noon: { icon: '☀️', title: 'Päivärukous (Seksti)', slot: '11:00 – 16:00' },
@@ -63,6 +102,8 @@ export default function PortalCarousel({
   onOpenDailyVerseModal,
   activePrayersCount = 0,
   prayers = null,
+  meditations = [],
+  portalConfig = null,
 }) {
   const { isModuleEnabled } = useTenant();
   const { getModuleTitle } = useSettings();
@@ -96,7 +137,7 @@ export default function PortalCarousel({
 
   // Build available slides according to config order, visibility, and active modules
   const slides = useMemo(() => {
-    const configSlides = Array.isArray(carouselConfig?.slides)
+    const baseSlides = Array.isArray(carouselConfig?.slides)
       ? [...carouselConfig.slides].sort((a, b) => (a.order || 0) - (b.order || 0))
       : [
           { id: 'hartaus', visible: true, order: 1 },
@@ -104,6 +145,12 @@ export default function PortalCarousel({
           { id: 'pyhapaiva', visible: true, order: 3 },
           { id: 'prayers', visible: true, order: 4 },
         ];
+    // An item lifted into the carousel shows even if its slide is hidden (or missing) in the config.
+    const forcedIds = liftedSlideIds({ devotion, pyhapaivaData, bibleData, portalConfig });
+    const configSlides = baseSlides.map((sl) => (forcedIds.has(sl.id) ? { ...sl, visible: true } : sl));
+    for (const id of forcedIds) {
+      if (!configSlides.some((sl) => sl.id === id)) configSlides.push({ id, visible: true, order: 99 });
+    }
 
     const list = [];
 
@@ -239,7 +286,7 @@ export default function PortalCarousel({
       }
     }
 
-    return [...list, ...buildPrayerSlides(prayers)];
+    return [...list, ...buildPrayerSlides(prayers), ...buildMeditationSlides(meditations, portalConfig)];
   }, [
     carouselConfig?.slides,
     isModuleEnabled,
@@ -256,6 +303,8 @@ export default function PortalCarousel({
     prayerCount,
     activePrayersCount,
     prayers,
+    meditations,
+    portalConfig,
     onOpenPrayerModal,
     onOpenDailyVerseModal,
   ]);

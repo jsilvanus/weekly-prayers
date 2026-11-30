@@ -737,7 +737,7 @@ export function createMcpServer({ publicUrl, user }) {
         blocks: z.array(z.any()).optional().describe('Valinnainen lista rakennuspalikoita (BlockRenderer-muodossa: [{ id, type, data }])'),
         authorType: z.enum(['self', 'other_user', 'custom_text']).default('self').describe('Kirjoittajan attribuutiotapa'),
         authorDisplayName: z.string().optional().describe('Julkinen kirjoittajanimi (jos custom_text)'),
-        portalPosition: z.enum(['above', 'below', 'none']).optional().describe('Nosta hartaus pääsivulle karusellin ylä- tai alapuolelle ("above", "below", "none")'),
+        portalPosition: z.enum(['above', 'below', 'carousel', 'none']).optional().describe('Nosta hartaus pääsivulle karusellin ylä- tai alapuolelle ("above", "below", "none")'),
         isPublished: z.boolean().default(true).describe('Onko hartaus julkaistu'),
         tenant: z.string().optional().describe('Seurakunnan slug')
       }
@@ -815,7 +815,7 @@ export function createMcpServer({ publicUrl, user }) {
         shortDescription: z.string().optional().describe('Lyhyt kuvaus korttinäkymään'),
         introduction: z.string().optional().describe('Johdantoteksti'),
         blocks: z.array(z.any()).min(1).describe('Meditaation rakennuspalikat ([{ id, type, data }])'),
-        portalPosition: z.enum(['above', 'below', 'none']).optional().describe('Nosta meditaatio etusivulle karusellin ylä- tai alapuolelle'),
+        portalPosition: z.enum(['above', 'below', 'carousel', 'none']).optional().describe('Nosta meditaatio etusivulle karusellin ylä- tai alapuolelle'),
         isPublished: z.boolean().default(true).describe('Onko meditaatio julkinen'),
         tenant: z.string().optional().describe('Seurakunnan slug')
       }
@@ -912,7 +912,7 @@ export function createMcpServer({ publicUrl, user }) {
         pastoralReflection: z.string().optional().describe('Paimenellinen tervehdys tai selitys'),
         customCollect: z.string().optional().describe('Vaihtoehtoinen päivän rukous'),
         serviceInfo: z.string().optional().describe('Jumalanpalveluksen tiedot (esim. klo 10 Messu, liturgi, saarnaaja)'),
-        portalPosition: z.enum(['above', 'below', 'none']).optional().describe('Nosta pyhäpäivä etusivulle karusellin ylä- tai alapuolelle'),
+        portalPosition: z.enum(['above', 'below', 'carousel', 'none']).optional().describe('Nosta pyhäpäivä etusivulle karusellin ylä- tai alapuolelle'),
         tenant: z.string().optional().describe('Seurakunnan slug')
       }
     },

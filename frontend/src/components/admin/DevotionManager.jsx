@@ -177,7 +177,7 @@ export default function DevotionManager() {
         type: 'success',
         text: nextPos
           ? `Hartaus "${item.title}" nostettu etusivulle (${
-              nextPos === 'above' ? 'karusellin yläpuolelle' : 'karusellin alapuolelle'
+              nextPos === 'above' ? 'karusellin yläpuolelle' : nextPos === 'carousel' ? 'karuselliin' : 'karusellin alapuolelle'
             }).`
           : `Hartauden "${item.title}" etusivunosto poistettu.`,
       });
@@ -352,6 +352,7 @@ export default function DevotionManager() {
                 <option value="">Ei nostoa</option>
                 <option value="above">⬆️ Karusellin yläpuolelle</option>
                 <option value="below">⬇️ Karusellin alapuolelle</option>
+                <option value="carousel">🎠 Karusellin diana</option>
               </select>
             </div>
           </div>
@@ -828,6 +829,7 @@ export default function DevotionManager() {
                           <option value="">Ei nostoa</option>
                           <option value="above">⬆️ Karusellin yläpuolella</option>
                           <option value="below">⬇️ Karusellin alapuolella</option>
+                          <option value="carousel">🎠 Karusellin diana</option>
                         </select>
                       </td>
                       <td className="py-3 px-3 whitespace-nowrap">

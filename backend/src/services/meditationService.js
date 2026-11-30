@@ -818,7 +818,7 @@ export async function saveMeditation(data, user = null) {
   const blocks = Array.isArray(data.blocks) ? data.blocks : [];
   const displayOrder = typeof data.display_order === 'number' ? data.display_order : 100;
   const isPublished = data.is_published !== undefined ? Boolean(data.is_published) : true;
-  const portalPosition = ['above', 'below'].includes(data.portal_position || data.portalPosition)
+  const portalPosition = ['above', 'below', 'carousel'].includes(data.portal_position || data.portalPosition)
     ? (data.portal_position || data.portalPosition)
     : null;
   const templateKey = data.template_key || null;
@@ -939,7 +939,7 @@ export async function saveMeditation(data, user = null) {
  * Update only portal_position ('above' | 'below' | null) for a meditation
  */
 export async function updateMeditationPortalPosition(idOrSlug, portalPosition, tenantSlugOrId = null) {
-  const validPos = ['above', 'below'].includes(portalPosition) ? portalPosition : null;
+  const validPos = ['above', 'below', 'carousel'].includes(portalPosition) ? portalPosition : null;
   const med = await getMeditationByIdOrSlug(idOrSlug, tenantSlugOrId);
   if (!med) {
     throw new Error('Meditation not found');

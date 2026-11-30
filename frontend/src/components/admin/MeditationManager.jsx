@@ -128,7 +128,7 @@ export default function MeditationManager() {
       setFeedback({
         type: 'success',
         text: nextPos
-          ? `Meditaatio "${med.title}" nostettu etusivulle (${nextPos === 'above' ? 'karusellin yläpuolelle' : 'karusellin alapuolelle'}).`
+          ? `Meditaatio "${med.title}" nostettu etusivulle (${nextPos === 'above' ? 'karusellin yläpuolelle' : nextPos === 'carousel' ? 'karuselliin' : 'karusellin alapuolelle'}).`
           : `Meditaation "${med.title}" etusivunosto poistettu.`,
       });
       await loadMeditations();
@@ -286,6 +286,7 @@ export default function MeditationManager() {
                 <option value="">Ei nostoa etusivulle</option>
                 <option value="above">⬆️ Karusellin yläpuolella</option>
                 <option value="below">⬇️ Karusellin alapuolella</option>
+                <option value="carousel">🎠 Karusellin diana</option>
               </select>
             </div>
 
@@ -399,6 +400,7 @@ export default function MeditationManager() {
                       <option value="">📌 Ei etusivunostoa</option>
                       <option value="above">📌 ⬆️ Karusellin yläpuolella</option>
                       <option value="below">📌 ⬇️ Karusellin alapuolella</option>
+                      <option value="carousel">📌 🎠 Karusellin diana</option>
                     </select>
 
                     <button

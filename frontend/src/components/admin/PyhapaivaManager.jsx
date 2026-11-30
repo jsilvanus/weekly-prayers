@@ -227,7 +227,7 @@ export default function PyhapaivaManager() {
         custom_description: formData.custom_description.trim() || null,
         pastoral_reflection: formData.pastoral_reflection.trim() || null,
         custom_collect: formData.custom_collect.trim() || null,
-        portal_position: ['above', 'below'].includes(formData.portal_position)
+        portal_position: ['above', 'below', 'carousel'].includes(formData.portal_position)
           ? formData.portal_position
           : null,
         time: formData.time.trim() || null,
@@ -513,7 +513,8 @@ export default function PyhapaivaManager() {
                 {[
                   { id: 'none', label: 'Ei erillistä nostoa' },
                   { id: 'above', label: '⬆️ Karusellin yläpuolella' },
-                  { id: 'below', label: '⬇️ Karusellin alapuolella' }
+                  { id: 'below', label: '⬇️ Karusellin alapuolella' },
+                  { id: 'carousel', label: '🎠 Karusellin diana' }
                 ].map((opt) => (
                   <button
                     key={opt.id}
@@ -850,7 +851,7 @@ export default function PyhapaivaManager() {
                       </div>
                       {ov.portal_position && (
                         <span className="shrink-0 text-[10px] font-bold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full">
-                          📌 {ov.portal_position === 'above' ? 'Yläpuoli' : 'Alapuoli'}
+                          📌 {ov.portal_position === 'above' ? 'Yläpuoli' : ov.portal_position === 'carousel' ? 'Karuselli' : 'Alapuoli'}
                         </span>
                       )}
                     </div>

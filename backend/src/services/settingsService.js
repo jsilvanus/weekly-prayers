@@ -11,9 +11,9 @@ export const DEFAULT_PORTAL_CONFIG = {
       { id: 'prayers', visible: true, order: 4 }
     ]
   },
-  liftActiveDevotion: 'none', // 'none' | 'above' | 'below'
-  liftCurrentPyhapaiva: 'none', // 'none' | 'above' | 'below'
-  liftedMeditations: {}, // { [meditationId]: 'above' | 'below' | 'none' }
+  liftActiveDevotion: 'none', // 'none' | 'above' | 'below' | 'carousel'
+  liftCurrentPyhapaiva: 'none', // 'none' | 'above' | 'below' | 'carousel'
+  liftedMeditations: {}, // { [meditationId]: 'above' | 'below' | 'carousel' | 'none' }
   sections: [
     { id: 'hartaus', visible: true, position: 'below', order: 1 },
     { id: 'pyhapaiva', visible: true, position: 'below', order: 2 },

@@ -211,6 +211,7 @@ function BishopPrayerForm() {
               { id: null, label: 'Ei nostoa' },
               { id: 'above', label: '⬆️ Karusellin yläpuolella' },
               { id: 'below', label: '⬇️ Karusellin alapuolella' },
+              { id: 'carousel', label: '🎠 Karusellin diana' },
             ].map((opt) => (
               <button
                 key={String(opt.id)}
@@ -324,6 +325,7 @@ function BishopPrayerForm() {
                         { id: null, label: 'Ei nostoa' },
                         { id: 'above', label: '⬆️ Yläpuolella' },
                         { id: 'below', label: '⬇️ Alapuolella' },
+                        { id: 'carousel', label: '🎠 Karusellissa' },
                       ].map((opt) => {
                         const active = (prayer.portalPosition || null) === opt.id;
                         return (
