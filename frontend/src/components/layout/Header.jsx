@@ -178,14 +178,14 @@ function Header() {
             <LanguageSelector />
 
             {isAuthenticated ? (
-              <div className="flex items-center gap-2">
-                <div className="flex items-center gap-1.5 max-w-[140px] truncate">
-                  <span className="text-xs text-gray-700 font-medium truncate" title={user?.name}>
+              <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="text-xs sm:text-sm text-gray-700 font-medium whitespace-nowrap" title={user?.name}>
                     {user?.name}
                   </span>
                   {user?.role && (
                     <span
-                      className={`hidden xl:inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium border ${
+                      className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium border whitespace-nowrap ${
                         roleBadgeStyles[user.role] || roleBadgeStyles.user
                       }`}
                     >
@@ -282,7 +282,7 @@ function Header() {
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex flex-col min-w-0">
-                    <span className="text-sm font-semibold text-gray-900 truncate">
+                    <span className="text-sm font-semibold text-gray-900 break-words">
                       {user?.name}
                     </span>
                     {user?.email && (
