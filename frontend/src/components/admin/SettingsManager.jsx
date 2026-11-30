@@ -13,21 +13,13 @@ import { CHURCH_LOGO_VARIANTS, resolveChurchLogoVariant } from '../../utils/chur
 import { withBasePath } from '../../services/api';
 import AnnoIntegrationSettings from './AnnoIntegrationSettings';
 
-const SETTINGS_TABS = [
-  { id: 'etusivu', label: '🏠 Etusivu' },
-  { id: 'yleiset', label: '⛪ Yleiset' },
-  { id: 'ilme', label: '🎨 Ilme' },
-  { id: 'integraatiot', label: '🔌 Integraatiot' }
-];
-
-function SettingsManager() {
+function SettingsManager({ tab = 'etusivu' }) {
   const { t, i18n } = useTranslation();
   const { settings, palettes, saveSettings } = useSettings();
 
   const [formData, setFormData] = useState({ ...settings });
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState(null);
-  const [tab, setTab] = useState('etusivu');
 
   useEffect(() => {
     if (settings && Object.keys(settings).length > 0) {
@@ -234,24 +226,6 @@ function SettingsManager() {
         </p>
       </div>
 
-      <div role="tablist" aria-label="Seurakunnan asetusten välilehdet" className="flex flex-wrap gap-2 max-w-full">
-        {SETTINGS_TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.id}
-            onClick={() => setTab(t.id)}
-            className={`px-3 py-1.5 rounded-full text-sm font-semibold border transition-colors ${
-              tab === t.id
-                ? 'bg-navy-900 text-white border-navy-900'
-                : 'bg-white text-stone-700 border-stone-300 hover:bg-stone-100'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {tab === 'etusivu' && (
