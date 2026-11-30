@@ -177,8 +177,8 @@
           "loadError": "Could not load the summary.",
           "saveError": "Could not save the subscription.",
           "loading": "Loading…"
-          }
         }
+      }
     },
     "highlights": {
       "title": "Prayer Highlights",
@@ -396,6 +396,9 @@
           "admin_attested": "Added by staff (consent confirmed)"
         }
       }
+    },
+    "platform": {
+      "tab": "Platform management"
     }
   },
   "common": {
