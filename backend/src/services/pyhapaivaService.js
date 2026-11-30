@@ -940,7 +940,7 @@ export async function saveHolyDayOverride(targetDate, data = {}, user = null) {
   const cleanPlace = normalizePlace(place);
   const cleanRoles = normalizeDayRoles(roles) || [];
 
-  const cleanPortalPos = ['above', 'below'].includes(portal_position) ? portal_position : null;
+  const cleanPortalPos = ['above', 'below', 'carousel'].includes(portal_position) ? portal_position : null;
 
   const sql = `
     INSERT INTO holy_day_overrides (

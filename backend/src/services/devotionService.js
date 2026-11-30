@@ -373,7 +373,7 @@ export async function saveDevotion(data, user) {
     : (typeof blocks === 'string' && blocks.trim().startsWith('[') ? blocks : null);
 
   const rawPortalPos = portal_position !== undefined ? portal_position : portalPosition;
-  const resolvedPortalPos = ['above', 'below'].includes(rawPortalPos) ? rawPortalPos : null;
+  const resolvedPortalPos = ['above', 'below', 'carousel'].includes(rawPortalPos) ? rawPortalPos : null;
 
   const resolvedMeditationContent = meditation_content ?? meditation ?? null;
   const resolvedClosingPrayer = closing_prayer ?? prayer ?? null;
@@ -535,7 +535,7 @@ export async function saveDevotion(data, user) {
  * Update only portal_position ('above' | 'below' | null) for a devotion
  */
 export async function updateDevotionPortalPosition(id, portalPosition) {
-  const validPos = ['above', 'below'].includes(portalPosition) ? portalPosition : null;
+  const validPos = ['above', 'below', 'carousel'].includes(portalPosition) ? portalPosition : null;
   const res = await query(
     `UPDATE devotions SET portal_position = $1, updated_at = NOW() WHERE id = $2 RETURNING *`,
     [validPos, id]

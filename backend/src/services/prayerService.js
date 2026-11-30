@@ -1,6 +1,9 @@
 import { query } from '../db/index.js';
 import { getWeekDates, formatDate, getWeekSettingsForTenant } from '../utils/weekHelper.js';
 
+/** Where an individual prayer can be lifted on the portal: above or below the carousel, or as a carousel slide. */
+export const PRAYER_PORTAL_POSITIONS = ['above', 'below', 'carousel'];
+
 /**
  * Get prayers for a specific week
  */
@@ -46,6 +49,7 @@ export async function getPrayersForWeek(week, year, options = {}) {
       pr.highlight_priority,
       pr.highlight_start_date,
       pr.highlight_end_date,
+      pr.show_in_carousel,
       pr.ministry_group,
       pr.ministry_tag,
       pr.logo_url,
@@ -129,6 +133,7 @@ export async function getPrayersForWeek(week, year, options = {}) {
       highlightPriority: row.highlight_priority || 0,
       highlightStartDate: row.highlight_start_date || null,
       highlightEndDate: row.highlight_end_date || null,
+      showInCarousel: !!row.show_in_carousel,
       ministryGroup: row.ministry_group || 'local',
       ministryTag: row.ministry_tag || null,
       logoUrl: row.logo_url || null,
@@ -216,7 +221,7 @@ export async function createPrayer({
   redactionSource = null,
   moderationFindings = null
 }) {
-  const normalizedPortalPos = ['above', 'below'].includes(portalPosition) ? portalPosition : null;
+  const normalizedPortalPos = PRAYER_PORTAL_POSITIONS.includes(portalPosition) ? portalPosition : null;
   const normalizedPortalOrder = parseInt(portalOrder, 10) || 0;
   const findingsJson = moderationFindings ? JSON.stringify(moderationFindings) : null;
 
@@ -260,6 +265,7 @@ export async function updatePrayer(id, {
   highlightPriority,
   highlightStartDate,
   highlightEndDate,
+  showInCarousel,
   ministryGroup,
   ministryTag,
   logoUrl,
@@ -315,6 +321,10 @@ export async function updatePrayer(id, {
     updates.push(`highlight_end_date = $${paramIndex++}`);
     values.push(highlightEndDate);
   }
+  if (showInCarousel !== undefined) {
+    updates.push(`show_in_carousel = $${paramIndex++}`);
+    values.push(Boolean(showInCarousel));
+  }
   if (ministryGroup !== undefined) {
     updates.push(`ministry_group = $${paramIndex++}`);
     values.push(ministryGroup);
@@ -336,7 +346,7 @@ export async function updatePrayer(id, {
     values.push(tenantId);
   }
   if (portalPosition !== undefined) {
-    const normalizedPos = ['above', 'below'].includes(portalPosition) ? portalPosition : null;
+    const normalizedPos = PRAYER_PORTAL_POSITIONS.includes(portalPosition) ? portalPosition : null;
     updates.push(`portal_position = $${paramIndex++}`);
     values.push(normalizedPos);
   }
@@ -393,15 +403,38 @@ export async function approvePrayer(id, approved) {
 }
 
 /**
- * Update prayer highlight priority (z-value) and active date range
+ * Resolve the carousel flag for a highlight update.
+ * Removing a highlight always clears the flag. Otherwise a boolean is stored as given,
+ * and an omitted value (undefined) leaves the stored flag unchanged.
+ * @param {number} priority - Parsed highlight priority (0 = not highlighted)
+ * @param {unknown} showInCarousel - Requested flag from the request body
+ * @returns {boolean|undefined} Value to store, or undefined to leave it unchanged
  */
-export async function updatePrayerHighlight(id, highlightPriority, highlightStartDate = null, highlightEndDate = null) {
+export function resolveShowInCarousel(priority, showInCarousel) {
+  if (priority <= 0) return false;
+  if (typeof showInCarousel === 'boolean') return showInCarousel;
+  return undefined;
+}
+
+/**
+ * Update prayer highlight priority (z-value), active date range and carousel flag
+ * @param {string|number} id
+ * @param {number|string} highlightPriority
+ * @param {string|null} [highlightStartDate]
+ * @param {string|null} [highlightEndDate]
+ * @param {unknown} [showInCarousel] - Optional boolean; see resolveShowInCarousel
+ */
+export async function updatePrayerHighlight(id, highlightPriority, highlightStartDate = null, highlightEndDate = null, showInCarousel = undefined) {
   const priority = parseInt(highlightPriority, 10) || 0;
   const updates = {
     highlightPriority: priority,
     highlightStartDate: priority > 0 ? (highlightStartDate || null) : null,
     highlightEndDate: priority > 0 ? (highlightEndDate || null) : null,
   };
+  const carousel = resolveShowInCarousel(priority, showInCarousel);
+  if (carousel !== undefined) {
+    updates.showInCarousel = carousel;
+  }
   return updatePrayer(id, updates);
 }
 
@@ -409,7 +442,7 @@ export async function updatePrayerHighlight(id, highlightPriority, highlightStar
  * Update prayer portal position ('above' | 'below' | null) and order on the root portal page
  */
 export async function updatePrayerPortalPlacement(id, portalPosition = null, portalOrder = 0) {
-  const normalizedPos = ['above', 'below'].includes(portalPosition) ? portalPosition : null;
+  const normalizedPos = PRAYER_PORTAL_POSITIONS.includes(portalPosition) ? portalPosition : null;
   const normalizedOrder = parseInt(portalOrder, 10) || 0;
   return updatePrayer(id, {
     portalPosition: normalizedPos,

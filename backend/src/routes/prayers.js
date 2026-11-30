@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { getPrayersForWeek, createPrayer, getPrayerById, updatePrayer, deletePrayer, approvePrayer, updatePrayerHighlight, updatePrayerPortalPlacement, displayContent } from '../services/prayerService.js';
+import { getPrayersForWeek, createPrayer, getPrayerById, updatePrayer, deletePrayer, approvePrayer, updatePrayerHighlight, updatePrayerPortalPlacement, displayContent, PRAYER_PORTAL_POSITIONS } from '../services/prayerService.js';
 import { getCurrentWeekInfo, getCurrentWeekInfoForTenant, getWeekNumber, getWeekYear, getWeekDates, formatDate } from '../utils/weekHelper.js';
 import { optionalAuth, requireAuth } from '../middleware/authenticate.js';
 import { isWorkerOrAbove, requireWorker, requireAdmin, requireCoordinator, requireBishopOrAdmin } from '../middleware/authorize.js';
@@ -503,7 +503,7 @@ router.put('/:id', requireAuth, async (req, res, next) => {
     if (startDate !== undefined) updates.startDate = startDate;
     if (endDate !== undefined) updates.endDate = endDate;
     if (portalPosition !== undefined) {
-      updates.portalPosition = ['above', 'below'].includes(portalPosition) ? portalPosition : null;
+      updates.portalPosition = PRAYER_PORTAL_POSITIONS.includes(portalPosition) ? portalPosition : null;
     }
     if (portalOrder !== undefined) {
       updates.portalOrder = parseInt(portalOrder, 10) || 0;
@@ -692,7 +692,7 @@ router.all('/:id/portal', requireAuth, async (req, res, next) => {
       });
     }
 
-    const normalizedPos = ['above', 'below'].includes(portalPosition) ? portalPosition : null;
+    const normalizedPos = PRAYER_PORTAL_POSITIONS.includes(portalPosition) ? portalPosition : null;
     const normalizedOrder = portalOrder !== undefined ? (parseInt(portalOrder, 10) || 0) : (existingPrayer.portal_order || 0);
 
     const updatedPrayer = await updatePrayerPortalPlacement(id, normalizedPos, normalizedOrder);
@@ -816,7 +816,7 @@ router.post('/:id/approve', requireAuth, requireWorker, async (req, res, next) =
 router.put(['/:id/highlight', '/:id/priority'], requireAuth, requireCoordinator, async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { highlightPriority, startDate, endDate, highlightStartDate, highlightEndDate } = req.body;
+    const { highlightPriority, startDate, endDate, highlightStartDate, highlightEndDate, showInCarousel } = req.body;
 
     const priorityValue = parseInt(highlightPriority, 10);
     if (isNaN(priorityValue) || priorityValue < 0) {
@@ -854,7 +854,7 @@ router.put(['/:id/highlight', '/:id/priority'], requireAuth, requireCoordinator,
       }
     }
 
-    const updatedPrayer = await updatePrayerHighlight(id, priorityValue, finalStartDate, finalEndDate);
+    const updatedPrayer = await updatePrayerHighlight(id, priorityValue, finalStartDate, finalEndDate, showInCarousel);
 
     res.json({
       message: priorityValue > 0 ? 'Prayer highlighted successfully.' : 'Prayer highlight removed.',
@@ -864,6 +864,7 @@ router.put(['/:id/highlight', '/:id/priority'], requireAuth, requireCoordinator,
         highlightPriority: updatedPrayer.highlight_priority,
         highlightStartDate: updatedPrayer.highlight_start_date ? formatDate(new Date(updatedPrayer.highlight_start_date)) : null,
         highlightEndDate: updatedPrayer.highlight_end_date ? formatDate(new Date(updatedPrayer.highlight_end_date)) : null,
+        showInCarousel: !!updatedPrayer.show_in_carousel,
         content: displayContent(updatedPrayer),
         updatedAt: updatedPrayer.updated_at
       }

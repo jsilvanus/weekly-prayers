@@ -12,6 +12,78 @@ const LITURGICAL_SLIDE_THEMES = {
   sininen: 'from-sky-800 via-blue-900 to-slate-950 border-sky-500/40',
 };
 
+const PRAYER_SLIDE_BADGES = {
+  bishop: '✝️ Piispan esirukous',
+  pastor: '⛪ Kirkkoherran esirukous',
+  staff: '🏛️ Työalan esirukous',
+  public: '🙏 Seurakuntalaisen rukous',
+};
+
+/** Prayers lifted into the carousel (portalPosition === 'carousel'), as slides in portal order. */
+export function buildPrayerSlides(prayers) {
+  const all = [
+    ...(prayers?.bishop || []).map((p) => ({ ...p, type: 'bishop' })),
+    ...(prayers?.pastor || []).map((p) => ({ ...p, type: 'pastor' })),
+    ...(prayers?.staff || []).map((p) => ({ ...p, type: 'staff' })),
+    ...(prayers?.public || []).filter((p) => p.isApproved !== false).map((p) => ({ ...p, type: 'public' })),
+  ];
+  return all
+    .filter((p) => (p.portalPosition || p.portal_position) === 'carousel' && p.content)
+    .sort((a, b) => (a.portalOrder || a.portal_order || 0) - (b.portalOrder || b.portal_order || 0))
+    .map((p) => ({
+      id: `prayer-${p.id}`,
+      prayerId: p.id,
+      badge: PRAYER_SLIDE_BADGES[p.type] || '🙏 Esirukous',
+      subBadge: p.type === 'staff' && p.ministryGroup ? p.ministryGroup : 'Rukoillaan tällä viikolla',
+      title: 'Rukoillaan yhdessä',
+      subtitle: null,
+      description: p.content,
+      longText: true,
+      gradient: 'from-primary-800 via-primary-900 to-slate-900 border-primary-500/40',
+      primaryCta: { label: 'Kaikki esirukoukset', icon: '📋', to: '/prayers' },
+      secondaryCta: null,
+    }));
+}
+
+/** Meditations lifted into the carousel (database position or tenant portal config). */
+export function buildMeditationSlides(meditations, portalConfig) {
+  const cfg = portalConfig?.liftedMeditations || {};
+  return (meditations || [])
+    .filter((m) => {
+      const dbPos = m.portal_position || m.portalPosition;
+      const cfgPos = cfg[m.id] || cfg[m.template_key] || cfg[m.slug];
+      return (dbPos || (cfgPos && cfgPos !== 'none' ? cfgPos : null)) === 'carousel';
+    })
+    .map((m) => ({
+      id: `meditation-${m.id}`,
+      badge: '🧘 Meditaatio',
+      subBadge: 'Hiljentymisen hetki',
+      title: m.title,
+      subtitle: null,
+      description: m.short_description || m.introduction || '',
+      gradient: 'from-teal-800 via-emerald-900 to-slate-900 border-teal-500/40',
+      primaryCta: {
+        label: 'Aloita harjoitus',
+        icon: '🧘',
+        to: `/meditations?tab=${encodeURIComponent(m.slug || m.template_key || m.id)}`,
+      },
+      secondaryCta: null,
+    }));
+}
+
+/** Ids of the built-in slides that are forced into the carousel because the item is lifted into it. */
+export function liftedSlideIds({ devotion, pyhapaivaData, bibleData, portalConfig }) {
+  const devPos = devotion?.portal_position || devotion?.portalPosition ||
+    (portalConfig?.liftActiveDevotion !== 'none' ? portalConfig?.liftActiveDevotion : null);
+  const pyhaPos = pyhapaivaData?.portal_position || pyhapaivaData?.portalPosition ||
+    pyhapaivaData?.override?.portal_position ||
+    (portalConfig?.liftCurrentPyhapaiva !== 'none' ? portalConfig?.liftCurrentPyhapaiva : null);
+  const ids = new Set();
+  if (devotion && devPos === 'carousel') ids.add('hartaus');
+  if ((pyhapaivaData || bibleData?.liturgicalInfo) && pyhaPos === 'carousel') ids.add('pyhapaiva');
+  return ids;
+}
+
 const HOUR_META = {
   morning: { icon: '🌅', title: 'Aamurukous (Laudes)', slot: '06:00 – 10:00' },
   noon: { icon: '☀️', title: 'Päivärukous (Seksti)', slot: '11:00 – 16:00' },
@@ -30,9 +102,13 @@ export default function PortalCarousel({
   onOpenPrayerModal,
   onOpenDailyVerseModal,
   activePrayersCount = 0,
+  prayers = null,
+  meditations = [],
+  portalConfig = null,
+  highlightPrayers = [],
 }) {
   const { isModuleEnabled } = useTenant();
-  const { getModuleTitle } = useSettings();
+  const { getModuleTitle, highlightEmoji } = useSettings();
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
@@ -63,7 +139,7 @@ export default function PortalCarousel({
 
   // Build available slides according to config order, visibility, and active modules
   const slides = useMemo(() => {
-    const configSlides = Array.isArray(carouselConfig?.slides)
+    const baseSlides = Array.isArray(carouselConfig?.slides)
       ? [...carouselConfig.slides].sort((a, b) => (a.order || 0) - (b.order || 0))
       : [
           { id: 'hartaus', visible: true, order: 1 },
@@ -71,6 +147,12 @@ export default function PortalCarousel({
           { id: 'pyhapaiva', visible: true, order: 3 },
           { id: 'prayers', visible: true, order: 4 },
         ];
+    // An item lifted into the carousel shows even if its slide is hidden (or missing) in the config.
+    const forcedIds = liftedSlideIds({ devotion, pyhapaivaData, bibleData, portalConfig });
+    const configSlides = baseSlides.map((sl) => (forcedIds.has(sl.id) ? { ...sl, visible: true } : sl));
+    for (const id of forcedIds) {
+      if (!configSlides.some((sl) => sl.id === id)) configSlides.push({ id, visible: true, order: 99 });
+    }
 
     const list = [];
 
@@ -206,11 +288,40 @@ export default function PortalCarousel({
       }
     }
 
-    return list;
+    // Highlighted prayers flagged "show in carousel" (already filtered to active highlights)
+    for (const p of highlightPrayers || []) {
+      list.push({
+        id: `highlight-${p.id}`,
+        prayerId: p.id,
+        badge: `${highlightEmoji} Esirukousnosto`,
+        subBadge: p.type === 'staff' ? 'Työala' : 'Seurakuntalainen',
+        title: 'Nostettu esirukousaihe',
+        subtitle: p.ministryTag || p.authorName || '',
+        description: p.content,
+        gradient: 'from-amber-700 via-amber-800 to-stone-900 border-amber-500/40',
+        primaryCta: {
+          label: 'Kaikki esirukoukset',
+          icon: '📋',
+          to: '/prayers',
+        },
+        secondaryCta: null,
+      });
+    }
+
+    // A prayer that is both lifted and highlighted gets one slide (the lifted one)
+    const lifted = buildPrayerSlides(prayers);
+    const liftedIds = new Set(lifted.map((slide) => slide.prayerId));
+    return [
+      ...list.filter((slide) => !liftedIds.has(slide.prayerId) || slide.prayerId === undefined),
+      ...lifted,
+      ...buildMeditationSlides(meditations, portalConfig),
+    ];
   }, [
     carouselConfig?.slides,
     isModuleEnabled,
     getModuleTitle,
+    highlightEmoji,
+    highlightPrayers,
     devotion,
     currentHourData,
     currentHourMeta,
@@ -222,6 +333,9 @@ export default function PortalCarousel({
     bibleData,
     prayerCount,
     activePrayersCount,
+    prayers,
+    meditations,
+    portalConfig,
     onOpenPrayerModal,
     onOpenDailyVerseModal,
   ]);
@@ -328,7 +442,7 @@ export default function PortalCarousel({
             </p>
           )}
           {currentSlide.description && (
-            <p className="text-sm sm:text-base text-white/90 font-serif leading-relaxed line-clamp-2 sm:line-clamp-3">
+            <p className={`text-sm sm:text-base text-white/90 font-serif leading-relaxed ${currentSlide.longText ? 'line-clamp-5 sm:line-clamp-6' : 'line-clamp-2 sm:line-clamp-3'}`}>
               {currentSlide.description}
             </p>
           )}

@@ -521,7 +521,8 @@ function SettingsManager() {
                   {[
                     { id: 'none', label: 'Ei nostoa' },
                     { id: 'above', label: '⬆️ Karusellin yläpuolella' },
-                    { id: 'below', label: '⬇️ Karusellin alapuolella' }
+                    { id: 'below', label: '⬇️ Karusellin alapuolella' },
+                    { id: 'carousel', label: '🎠 Karusellin diana' }
                   ].map((opt) => (
                     <button
                       key={opt.id}
@@ -556,7 +557,8 @@ function SettingsManager() {
                   {[
                     { id: 'none', label: 'Ei nostoa' },
                     { id: 'above', label: '⬆️ Karusellin yläpuolella' },
-                    { id: 'below', label: '⬇️ Karusellin alapuolella' }
+                    { id: 'below', label: '⬇️ Karusellin alapuolella' },
+                    { id: 'carousel', label: '🎠 Karusellin diana' }
                   ].map((opt) => (
                     <button
                       key={opt.id}
@@ -603,7 +605,8 @@ function SettingsManager() {
                         {[
                           { id: 'none', label: 'Ei' },
                           { id: 'above', label: '⬆️ Ylä' },
-                          { id: 'below', label: '⬇️ Ala' }
+                          { id: 'below', label: '⬇️ Ala' },
+                          { id: 'carousel', label: '🎠 Kar.' }
                         ].map((opt) => (
                           <button
                             key={opt.id}

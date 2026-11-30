@@ -737,7 +737,7 @@ export function createMcpServer({ publicUrl, user }) {
         blocks: z.array(z.any()).optional().describe('Valinnainen lista rakennuspalikoita (BlockRenderer-muodossa: [{ id, type, data }])'),
         authorType: z.enum(['self', 'other_user', 'custom_text']).default('self').describe('Kirjoittajan attribuutiotapa'),
         authorDisplayName: z.string().optional().describe('Julkinen kirjoittajanimi (jos custom_text)'),
-        portalPosition: z.enum(['above', 'below', 'none']).optional().describe('Nosta hartaus pääsivulle karusellin ylä- tai alapuolelle ("above", "below", "none")'),
+        portalPosition: z.enum(['above', 'below', 'carousel', 'none']).optional().describe('Nosta hartaus pääsivulle karusellin ylä- tai alapuolelle ("above", "below", "none")'),
         isPublished: z.boolean().default(true).describe('Onko hartaus julkaistu'),
         tenant: z.string().optional().describe('Seurakunnan slug')
       }
@@ -815,7 +815,7 @@ export function createMcpServer({ publicUrl, user }) {
         shortDescription: z.string().optional().describe('Lyhyt kuvaus korttinäkymään'),
         introduction: z.string().optional().describe('Johdantoteksti'),
         blocks: z.array(z.any()).min(1).describe('Meditaation rakennuspalikat ([{ id, type, data }])'),
-        portalPosition: z.enum(['above', 'below', 'none']).optional().describe('Nosta meditaatio etusivulle karusellin ylä- tai alapuolelle'),
+        portalPosition: z.enum(['above', 'below', 'carousel', 'none']).optional().describe('Nosta meditaatio etusivulle karusellin ylä- tai alapuolelle'),
         isPublished: z.boolean().default(true).describe('Onko meditaatio julkinen'),
         tenant: z.string().optional().describe('Seurakunnan slug')
       }
@@ -912,7 +912,7 @@ export function createMcpServer({ publicUrl, user }) {
         pastoralReflection: z.string().optional().describe('Paimenellinen tervehdys tai selitys'),
         customCollect: z.string().optional().describe('Vaihtoehtoinen päivän rukous'),
         serviceInfo: z.string().optional().describe('Jumalanpalveluksen tiedot (esim. klo 10 Messu, liturgi, saarnaaja)'),
-        portalPosition: z.enum(['above', 'below', 'none']).optional().describe('Nosta pyhäpäivä etusivulle karusellin ylä- tai alapuolelle'),
+        portalPosition: z.enum(['above', 'below', 'carousel', 'none']).optional().describe('Nosta pyhäpäivä etusivulle karusellin ylä- tai alapuolelle'),
         tenant: z.string().optional().describe('Seurakunnan slug')
       }
     },
@@ -947,7 +947,7 @@ export function createMcpServer({ publicUrl, user }) {
       description: 'Nosta yksittäinen rukousaihe (piispan, kirkkoherran, työalan tai seurakuntalaisen julkinen rukous) suoraan pääportaalin (/) etusivulle karusellin yläpuolelle ("above"), alapuolelle ("below") tai poista nosto ("none"). (Staff only)',
       inputSchema: {
         prayerId: z.string().uuid().describe('Rukousaiheen UUID'),
-        portalPosition: z.enum(['above', 'below', 'none']).describe('Sijainti pääportaalissa: "above" (karusellin yläpuolella), "below" (karusellin alapuolella) tai "none" (ei nostoa)'),
+        portalPosition: z.enum(['above', 'below', 'carousel', 'none']).describe('Sijainti pääportaalissa: "above" (karusellin yläpuolella), "below" (karusellin alapuolella), "carousel" (oma dia karusellissa) tai "none" (ei nostoa)'),
         portalOrder: z.number().int().default(0).describe('Järjestysnumero nostojen joukossa')
       }
     },
@@ -957,7 +957,7 @@ export function createMcpServer({ publicUrl, user }) {
         const pos = args.portalPosition === 'none' ? null : args.portalPosition;
         const updated = await updatePrayerPortalPlacement(args.prayerId, pos, args.portalOrder);
         return result({
-          message: pos ? `Rukousaihe nostettu etusivulle (${pos === 'above' ? 'karusellin yläpuolelle' : 'karusellin alapuolelle'}).` : 'Rukousaiheen etusivunosto poistettu.',
+          message: pos ? `Rukousaihe nostettu etusivulle (${pos === 'above' ? 'karusellin yläpuolelle' : pos === 'carousel' ? 'karusellin diaksi' : 'karusellin alapuolelle'}).` : 'Rukousaiheen etusivunosto poistettu.',
           prayer: updated
         });
       } catch (err) {
