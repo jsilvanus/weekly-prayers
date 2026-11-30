@@ -266,7 +266,6 @@ export const MEDITATIONS = [
     is_published: true,
     is_system_template: true,
     portal_position: null,
-    beads: LONNEBO_BEADS,
     blocks: [
       {
         id: 'lonnebo-intro',
@@ -300,8 +299,6 @@ export const MEDITATIONS = [
     is_published: true,
     is_system_template: true,
     portal_position: null,
-    strands: LUTHER_STRANDS,
-    examples: LUTHER_EXAMPLES,
     blocks: [
       {
         id: 'luther-strands',
@@ -329,17 +326,6 @@ export const MEDITATIONS = [
     is_published: true,
     is_system_template: true,
     portal_position: null,
-    breathingGuide: {
-      inBreath: 'Herra Jeesus Kristus, Jumalan Poika (Hengitä sisään Jumalan rauhaa ja elämää)',
-      outBreath: 'Armahda minua (Hengitä ulos huoli, kiire ja synti)',
-      alternativeShort: 'Sisäänhengitys: "Herra Jeesus" — Uloshengitys: "Armahda"',
-    },
-    steps: [
-      { step: 1, title: 'Asetu lepoon', desc: 'Istu mukavasti ryhdikkäässä mutta rentoutuneessa asennossa. Laske kädet syliin ja sulje silmät.' },
-      { step: 2, title: 'Havannoi hengitystäsi', desc: 'Älä yritä muuttaa hengitystäsi väkisin. Anna hengityksen tasaantua luonnolliseen rytmiinsä muutaman minuutin ajan.' },
-      { step: 3, title: 'Liitä rukous hengitykseen', desc: 'Hengitä sisään sanoen hiljaa mielessäsi: "Herra Jeesus Kristus, Jumalan Poika". Hengitä ulos sanoen: "Armahda minua".' },
-      { step: 4, title: 'Palaa lempeästi keskukseen', desc: 'Kun ajatuksesi harhailevat arjen asioihin, älä suutu itsellesi. Huomaa ajatus ja palaa levollisesti takaisin Jeesuksen nimeen.' },
-    ],
     blocks: [
       {
         id: 'jesus-breath',
@@ -394,32 +380,6 @@ export const MEDITATIONS = [
     is_published: true,
     is_system_template: true,
     portal_position: null,
-    steps: [
-      {
-        step: 1,
-        latin: 'Lectio',
-        name: 'Lue (Lukeminen)',
-        guidance: 'Lue valittu lyhyt raamatunkohta (esim. 3–5 jaetta) hitaasti ja ääneen tai ajatuksella. Kuuntele jokaista sanaa.',
-      },
-      {
-        step: 2,
-        latin: 'Meditatio',
-        name: 'Mieti (Märehtiminen)',
-        guidance: 'Mikä sana tai lause jäi soimaan sydämessäsi? Toista sitä hiljaa mielessäsi. Anna sanan koskettaa omaa elämäntilannettasi.',
-      },
-      {
-        step: 3,
-        latin: 'Oratio',
-        name: 'Rukoile (Sydämen vastaus)',
-        guidance: 'Puhu Jumalalle rehellisesti siitä, mitä tämä sana herätti sinussa. Käännä ajatuksesi, toiveesi ja pelkosi rukoukseksi.',
-      },
-      {
-        step: 4,
-        latin: 'Contemplatio',
-        name: 'Lepää (Katselu Jumalassa)',
-        guidance: 'Lopeta sanat ja ajatukset. Lepää Jumalan läsnäolossa kuin ystävän hiljaisessa seurassa. Olet rakastettu.',
-      },
-    ],
     blocks: [
       {
         id: 'lectio-scripture',
@@ -470,13 +430,6 @@ export const MEDITATIONS = [
     is_published: true,
     is_system_template: true,
     portal_position: null,
-    steps: [
-      { step: 1, title: '1. Asettuminen valoon', desc: 'Hiljenny. Muista, että Jumala katsoo sinua tässä hetkessä rakkaudella ja myötätunnolla.' },
-      { step: 2, title: '2. Kiitos päivän lahjoista', desc: 'Mistä asioista tänään olet kiitollinen? Aamukahvista, ystävällisestä sanasta, luonnosta, selviytymisestä.' },
-      { step: 3, title: '3. Päivän läpikäynti', desc: 'Käy mielessäsi läpi aamu, iltapäivä ja ilta. Missä hetkissä tunsit iloa, rauhaa tai rakkautta? Missä tunsit ahdistusta tai levottomuutta?' },
-      { step: 4, title: '4. Sovitus ja anteeksianto', desc: 'Tunnusta se, missä toimit väärin tai satutit muita. Ota vastaan Jumalan anteeksiantamus ja armahda myös itseäsi.' },
-      { step: 5, title: '5. Katse huomiseen', desc: 'Anna huominen päivä Jumalan käsiin. Pyydä Hänen siunaustaan tulevaan yöhön ja lepoon.' },
-    ],
     blocks: [
       {
         id: 'examen-steps',
@@ -624,6 +577,9 @@ function normalizeMeditationRow(row, activeIds = DEFAULT_ACTIVE_IDS) {
     (m) => m.id === slugOrKey || m.slug === row.slug || m.template_key === row.template_key
   );
 
+  // Every meditation is a composed page: an ordered array of generic building
+  // blocks, the same vocabulary the hartaus (devotion) page renders. Rows with
+  // no blocks yet fall back to the built-in template of the same key.
   let blocks = [];
   if (Array.isArray(row.blocks)) {
     blocks = row.blocks;
@@ -631,17 +587,12 @@ function normalizeMeditationRow(row, activeIds = DEFAULT_ACTIVE_IDS) {
     try {
       blocks = JSON.parse(row.blocks);
     } catch (_) {
-      blocks = fallbackTemplate?.blocks || [];
+      blocks = [];
     }
-  } else if (fallbackTemplate?.blocks) {
-    blocks = fallbackTemplate.blocks;
   }
-
-  // Extract legacy helper properties from blocks if available
-  const beadBlock = blocks.find((b) => b.type === 'bead_sequence');
-  const strandBlock = blocks.find((b) => b.type === 'multi_strand');
-  const stepsBlock = blocks.find((b) => b.type === 'steps_guide');
-  const breathBlock = blocks.find((b) => b.type === 'breathing_timer');
+  if (!Array.isArray(blocks) || blocks.length === 0) {
+    blocks = fallbackTemplate?.blocks || [];
+  }
 
   const isSystem = Boolean(row.is_system_template);
   const isPublished = row.is_published !== false;
@@ -668,12 +619,6 @@ function normalizeMeditationRow(row, activeIds = DEFAULT_ACTIVE_IDS) {
     portal_position: row.portal_position || null,
     portalPosition: row.portal_position || null,
     isActive: isPublished && isActiveInSettings,
-    // Legacy compatibility fields
-    beads: beadBlock?.data?.beads || fallbackTemplate?.beads || undefined,
-    strands: strandBlock?.data?.strands || fallbackTemplate?.strands || undefined,
-    examples: strandBlock?.data?.examples || fallbackTemplate?.examples || undefined,
-    steps: stepsBlock?.data?.steps || fallbackTemplate?.steps || undefined,
-    breathingGuide: breathBlock?.data || fallbackTemplate?.breathingGuide || undefined,
     created_at: row.created_at || null,
     updated_at: row.updated_at || null,
   };

@@ -4,7 +4,6 @@ import { Link } from 'react-router-dom';
 import LandingHero from '../common/LandingHero';
 import BlockRenderer from '../common/blocks/BlockRenderer';
 import BlockBuilder from '../common/blocks/BlockBuilder';
-import { ensureMeditationBlocks } from '../common/blocks/legacyDevotionAdapter';
 import { meditationClient } from '../common/blocks/meditationClient';
 import { useTenant } from '../../context/TenantContext';
 import { useSettings } from '../../context/SettingsContext';
@@ -54,7 +53,8 @@ export default function MeditationPage() {
   const activeMeditation =
     meditations.find((m) => m.id === activeTab || m.slug === activeTab) || meditations[0];
 
-  const resolvedBlocks = ensureMeditationBlocks(activeMeditation);
+  // Meditations are composed pages: their blocks are the single source of truth.
+  const resolvedBlocks = Array.isArray(activeMeditation?.blocks) ? activeMeditation.blocks : [];
 
   const handleStartPractice = () => {
     const el = document.getElementById('meditation-content-area');
@@ -77,7 +77,7 @@ export default function MeditationPage() {
       introduction: med.introduction || '',
       portal_position: med.portal_position || null,
       is_published: med.is_published !== false,
-      blocks: JSON.parse(JSON.stringify(ensureMeditationBlocks(med))),
+      blocks: JSON.parse(JSON.stringify(Array.isArray(med.blocks) ? med.blocks : [])),
     });
     setIsBuilderOpen(true);
     setFeedback(null);
@@ -384,31 +384,28 @@ export default function MeditationPage() {
       ) : !activeMeditation ? (
         <div className="text-center py-8 text-gray-500">Meditaatioita ei löytynyt.</div>
       ) : (
-        <div className="space-y-6">
-          {/* Header Card for current Meditation */}
-          <div className="bg-gradient-to-r from-teal-50/70 via-sky-50/50 to-indigo-50/70 p-5 sm:p-7 rounded-3xl border border-teal-200/70 shadow-sm">
-            <div className="flex flex-wrap items-start justify-between gap-3 mb-2">
-              <div className="flex items-center gap-3">
-                <span className="text-2xl sm:text-3xl">{activeMeditation.icon}</span>
-                <div>
-                  <h2 className="font-martti text-xl sm:text-2xl font-bold text-gray-900 leading-tight">
-                    {activeMeditation.title}
-                  </h2>
-                  <p className="text-xs sm:text-sm text-primary-800 font-medium">
-                    {activeMeditation.subtitle}
-                  </p>
-                </div>
-              </div>
+        <article
+          className="bg-white rounded-3xl shadow-sm border border-stone-200 p-6 sm:p-10 space-y-8 animate-fade-in relative overflow-hidden"
+          data-testid="meditation-article"
+        >
+          {/* Top decorative border, as on the hartaus page */}
+          <div className="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-teal-700 via-emerald-600 to-teal-800 print:hidden" />
 
-              {/* Action Buttons: Print Leaflet & Staff Customize / Lift */}
+          {/* Meditation header */}
+          <div className="border-b border-stone-200 pb-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <span className="text-xs uppercase tracking-wider font-bold text-teal-800 bg-teal-100/80 px-3 py-1 rounded-full border border-teal-300/60">
+                {activeMeditation.subtitle || moduleTitle}
+              </span>
+
               <div className="flex flex-wrap items-center gap-1.5 print:hidden">
                 <button
                   type="button"
                   onClick={() => setIsPrintView((prev) => !prev)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors flex items-center gap-1.5 ${
+                  className={`px-3 py-1 rounded-full text-xs font-semibold border transition-colors flex items-center gap-1 ${
                     isPrintView
                       ? 'bg-stone-900 text-white border-stone-900'
-                      : 'bg-white/90 hover:bg-white text-stone-800 border-stone-300'
+                      : 'bg-stone-100 hover:bg-stone-200 text-stone-800 border-stone-300'
                   }`}
                 >
                   <span>🖨️</span>
@@ -420,7 +417,7 @@ export default function MeditationPage() {
                     <button
                       type="button"
                       onClick={() => handleOpenEdit(activeMeditation)}
-                      className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/90 hover:bg-white text-teal-900 border border-teal-300 flex items-center gap-1"
+                      className="px-3 py-1 rounded-full text-xs font-semibold bg-white hover:bg-stone-50 text-teal-900 border border-teal-300 flex items-center gap-1"
                     >
                       <span>🛠️</span>
                       <span>Muokkaa palikoita</span>
@@ -431,7 +428,7 @@ export default function MeditationPage() {
                       onChange={(e) =>
                         handleQuickPortalLift(activeMeditation, e.target.value || null)
                       }
-                      className="text-xs rounded-xl border border-teal-300 bg-white/90 px-2.5 py-1.5 text-teal-950 font-medium"
+                      className="text-xs rounded-full border border-teal-300 bg-white px-2.5 py-1 text-teal-950 font-medium"
                     >
                       <option value="">📌 Ei etusivunostoa</option>
                       <option value="above">📌 ⬆️ yläosa</option>
@@ -442,15 +439,19 @@ export default function MeditationPage() {
               </div>
             </div>
 
+            <h2 className="font-martti text-2xl sm:text-4xl font-bold text-stone-900 leading-tight">
+              <span className="mr-2">{activeMeditation.icon}</span>
+              {activeMeditation.title}
+            </h2>
+
             {activeMeditation.introduction && (
-              <p className="text-xs sm:text-sm text-gray-600 leading-relaxed mt-3 font-serif">
+              <p className="text-xs sm:text-sm text-gray-600 leading-relaxed mt-4 font-serif">
                 {activeMeditation.introduction}
               </p>
             )}
 
-            {/* Print Leaflet Toolbar when active */}
             {isPrintView && (
-              <div className="mt-4 pt-3 border-t border-teal-200/70 flex flex-wrap items-center justify-between gap-2 print:hidden">
+              <div className="mt-4 pt-3 border-t border-stone-200 flex flex-wrap items-center justify-between gap-2 print:hidden">
                 <div className="flex items-center gap-2 text-xs text-stone-700">
                   <span className="font-semibold">Käsiohjelman taitto:</span>
                   <select
@@ -474,13 +475,27 @@ export default function MeditationPage() {
             )}
           </div>
 
-          {/* Dynamic Building Blocks Renderer */}
+          {/* Composed body: the same block renderer the hartaus page uses */}
           <BlockRenderer
             blocks={resolvedBlocks}
             printLayout={printLayout}
             isPrint={isPrintView}
           />
-        </div>
+
+          {/* Closing blessing, unless the composed blocks already end with one */}
+          {!resolvedBlocks.some((b) => b.type === 'blessing' || b.type === 'liturgical_blessing') && (
+            <div className="pt-6 border-t border-stone-200 text-center space-y-2">
+              <span className="text-xs uppercase tracking-wider font-bold text-teal-900">
+                Herran siunaus
+              </span>
+              <p className="text-stone-800 font-serif text-sm sm:text-base leading-relaxed italic max-w-xl mx-auto">
+                Herra siunatkoon meitä ja varjelkoon meitä. Herra kirkastakoon kasvonsa meille ja
+                olkoon meille armollinen. Herra kääntäköön kasvonsa meidän puoleemme ja antakoon
+                meille rauhan. Isän ja Pojan ja Pyhän Hengen nimeen. Aamen.
+              </p>
+            </div>
+          )}
+        </article>
       )}
     </div>
   );
