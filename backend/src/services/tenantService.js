@@ -1,4 +1,5 @@
 import { query } from '../db/index.js';
+import { normalizeRoleNames } from '../utils/pyhapaivaFields.js';
 
 /**
  * Get all tenants
@@ -7,7 +8,7 @@ export async function getAllTenants() {
   const result = await query(
     `SELECT t.id, t.name, t.slug, t.type, t.parent_id, t.diocese, t.logo_url, 
             t.color_palette, t.custom_color, t.domain, t.week_rollover_day, t.week_cycle_mode, t.highlight_icon, t.church_logo_variant,
-            t.active_modules,
+            t.active_modules, t.pyhapaiva_roles,
             t.created_at, t.updated_at,
             p.name as parent_name,
             (SELECT COUNT(*) FROM prayer_requests pr WHERE pr.tenant_id = t.id) as prayer_count,
@@ -337,6 +338,14 @@ export async function updateTenant(identifier, updates = {}) {
       : JSON.stringify(updates.active_modules);
     fields.push(`active_modules = $${idx++}`);
     values.push(modulesJson);
+  }
+  if (updates.pyhapaiva_roles !== undefined) {
+    // null resets to the built-in defaults; an array is stored as the tenant's role list
+    const rolesValue = updates.pyhapaiva_roles === null
+      ? null
+      : JSON.stringify(normalizeRoleNames(updates.pyhapaiva_roles));
+    fields.push(`pyhapaiva_roles = $${idx++}`);
+    values.push(rolesValue);
   }
   if (updates.portal_config !== undefined) {
     const portalJson = typeof updates.portal_config === 'string'

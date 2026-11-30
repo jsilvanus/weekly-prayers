@@ -209,7 +209,7 @@ function StaffPrayerForm() {
               <DateRangeCalendar
                 startDate={startDate}
                 endDate={endDate}
-                onChange={({ startDate: s, endDate: e }) => {
+                onChange={(s, e) => {
                   setStartDate(s);
                   setEndDate(e);
                 }}

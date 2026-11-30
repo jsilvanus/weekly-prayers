@@ -882,7 +882,7 @@ export function createMcpServer({ publicUrl, user }) {
       description: 'Hae Pyhäpäivä-sivun (/pyhapaiva) kirkkovuoden tiedot, liturginen väri, Anno API:n lukukappaleet (1. lukukappale, 2. lukukappale, Evankeliumi, Päivän psalmi, Päivän rukous) sekä seurakunnan oma otsikko ja kuvaus valitulle päivälle. Get Church Year Holy Day readings and parish overrides.',
       inputSchema: {
         date: z.string().optional().describe('Päivämäärä YYYY-MM-DD (oletus: tuleva sunnuntai / pyhäpäivä)'),
-        translation: z.enum(['KR92', 'KR38', 'UT2020']).default('KR92').describe('Raamatunkäännös'),
+        translation: z.enum(['KR92']).default('KR92').describe('Raamatunkäännös (vain KR92 tuettu)'),
         tenant: z.string().optional().describe('Seurakunnan slug')
       }
     },

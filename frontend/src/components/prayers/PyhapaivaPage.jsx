@@ -6,6 +6,7 @@ import { useSettings } from '../../context/SettingsContext';
 import { useAuth } from '../../context/AuthContext';
 import LandingHero from '../common/LandingHero';
 import LoadingSpinner from '../common/LoadingSpinner';
+import GloriaPatri from '../common/GloriaPatri';
 
 const LITURGICAL_COLORS = {
   vihreä: {
@@ -120,6 +121,51 @@ async function fetchJson(endpoint) {
   return res.json();
 }
 
+function PsalmCard({ psalm, textSizeClass, title, testId }) {
+  return (
+  <section className="bg-stone-50 border border-stone-200 rounded-2xl p-5 sm:p-6 space-y-3" data-testid={testId}>
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h3 className="font-martti text-sm font-bold uppercase tracking-wider text-stone-800 flex items-center gap-2">
+        <span>🕊️</span>
+        <span>{title}</span>
+      </h3>
+      <span className="font-martti font-bold text-sm text-stone-900">
+        {psalm.reference}
+      </span>
+    </div>
+
+    {psalm.antiphon && (
+      <div className="bg-white border-l-4 border-amber-500 p-3 rounded-r-xl text-xs sm:text-sm text-stone-800 italic">
+        <strong>Antifoni:</strong> &rdquo;{psalm.antiphon}&rdquo;
+      </div>
+    )}
+
+    <div className={`text-stone-900 font-serif ${textSizeClass} whitespace-pre-wrap pl-1`}>
+      {psalm.text}
+    </div>
+
+    {psalm.gloriaPatri && (
+      <div className={`text-stone-900 font-serif ${textSizeClass} pl-1 pt-2 border-t border-stone-200`} data-testid="pyhapaiva-gloria-patri">
+        {psalm.gloriaPatri
+          .replace(/,\s*niin kuin/, ',\nniin kuin')
+          .split('\n')
+          .map((gLine, gIdx) => (
+            <p key={gIdx}>{gLine}</p>
+          ))}
+      </div>
+    )}
+
+    {psalm.gloriaPatri && psalm.antiphon && (
+      <div className="bg-white border-l-4 border-amber-500 p-3 rounded-r-xl text-xs sm:text-sm text-stone-800 italic">
+        <strong>Antifoni:</strong> &rdquo;{psalm.antiphon}&rdquo;
+      </div>
+    )}
+  </section>
+  );
+}
+
+const TRANSLATION = 'KR92';
+
 export default function PyhapaivaPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { currentTenant, isModuleEnabled } = useTenant();
@@ -132,9 +178,8 @@ export default function PyhapaivaPage() {
   const [selectedDate, setSelectedDate] = useState(() => {
     return searchParams.get('date') || getUpcomingSundayStr();
   });
-  const [translation, setTranslation] = useState(() => {
-    return searchParams.get('translation') || 'KR92';
-  });
+  // Only KR92 is offered for now; the URL `translation` parameter is ignored.
+  const translation = TRANSLATION;
   const [fontScale, setFontScale] = useState('normal'); // 'normal' | 'large' | 'xlarge'
   const [pewSheetMode, setPewSheetMode] = useState(() => searchParams.get('view') === 'pew-sheet');
 
@@ -435,7 +480,7 @@ export default function PyhapaivaPage() {
 
             {/* Official Holy Day Name & Date */}
             <div className="text-xs sm:text-sm text-white/85 font-medium mb-1">
-              {dayData.name} {dayData.latinName ? `(${dayData.latinName})` : ''} &bull; {formatDateFi(dayData.date)}
+              {dayData.name} {dayData.latinName ? `(${dayData.latinName})` : ''} &bull; {[formatDateFi(dayData.date), dayData.time ? `klo ${dayData.time}` : null, dayData.place].filter(Boolean).join(' • ')}
             </div>
 
             {/* Effective Heading: Parish Custom Heading OR Official Anno Heading */}
@@ -465,32 +510,8 @@ export default function PyhapaivaPage() {
           </div>
 
           <div className="px-6 sm:px-9 space-y-7">
-            {/* Toolbar: Translation Switcher, Font Size & Print Mode Toggle */}
+            {/* Toolbar: Font Size & Print Mode Toggle */}
             <div className="no-print flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-stone-200">
-              {/* Bible Translation Switcher */}
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-stone-500">
-                  Raamatunkäännös:
-                </span>
-                <div className="inline-flex rounded-xl bg-stone-100 p-1 border border-stone-200">
-                  {['KR92', 'KR38', 'UT2020'].map((tr) => (
-                    <button
-                      key={tr}
-                      type="button"
-                      onClick={() => setTranslation(tr)}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
-                        translation === tr
-                          ? 'bg-white text-stone-900 shadow-xs'
-                          : 'text-stone-600 hover:text-stone-900'
-                      }`}
-                      data-testid={`translation-btn-${tr}`}
-                    >
-                      {tr}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
               {/* Font Scale & Pew Sheet Print Button */}
               <div className="flex items-center gap-2">
                 <div className="inline-flex rounded-xl bg-stone-100 p-1 border border-stone-200" aria-label="Tekstin koko">
@@ -539,7 +560,7 @@ export default function PyhapaivaPage() {
             </div>
 
             {/* Parish Service Info & Pastoral Reflection (if configured by parish) */}
-            {(dayData.pastoralReflection || dayData.serviceInfo?.time || dayData.serviceInfo?.location || dayData.serviceInfo?.liturgist) && (
+            {(dayData.pastoralReflection || dayData.time || dayData.place || dayData.serviceInfo?.liturgist) && (
               <div
                 className="bg-amber-50/70 border border-amber-200/90 rounded-2xl p-5 sm:p-6 space-y-3"
                 data-testid="parish-service-card"
@@ -549,9 +570,9 @@ export default function PyhapaivaPage() {
                     <span>⛪</span>
                     <span>Jumalanpalvelus ja sana – {parishName}</span>
                   </h3>
-                  {(dayData.serviceInfo?.time || dayData.serviceInfo?.location) && (
+                  {(dayData.time || dayData.place) && (
                     <span className="text-xs font-bold bg-white text-amber-950 px-3 py-1 rounded-full border border-amber-300">
-                      {[dayData.serviceInfo.location, dayData.serviceInfo.time].filter(Boolean).join(' • ')}
+                      {[dayData.place, dayData.time].filter(Boolean).join(' • ')}
                     </span>
                   )}
                 </div>
@@ -578,6 +599,23 @@ export default function PyhapaivaPage() {
               </div>
             )}
 
+            {/* Roles for this holy day: role name and the person holding it */}
+            {Array.isArray(dayData.roles) && dayData.roles.length > 0 && (
+              <section className="bg-white border border-stone-200 rounded-2xl p-5 sm:p-6 space-y-3" data-testid="pyhapaiva-roles">
+                <h3 className="font-martti text-sm font-bold uppercase tracking-wider text-stone-800">
+                  Tehtävät
+                </h3>
+                <ul className="divide-y divide-stone-100">
+                  {dayData.roles.map((role, idx) => (
+                    <li key={`${role.name}-${idx}`} className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2 text-sm">
+                      <span className="font-semibold text-stone-800">{role.name}</span>
+                      <span className="text-stone-700">{role.holder || '–'}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
             {/* Collect / Prayer of the Day (Päivän rukous) */}
             {dayData.collect && (
               <section className={`${colorTheme.cardBg} border border-stone-200 rounded-2xl p-5 sm:p-6 space-y-2`} data-testid="pyhapaiva-collect">
@@ -596,7 +634,7 @@ export default function PyhapaivaPage() {
               </section>
             )}
 
-            {/* Psalm of the Day (Päivän psalmi) */}
+            {/* Psalms of the Day: slot 1 (catalogue/Anno) followed by filled extra slots 2-3 */}
             {dayData.psalm && (
               <section className="bg-stone-50 border border-stone-200 rounded-2xl p-5 sm:p-6 space-y-3" data-testid="pyhapaiva-psalm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -620,12 +658,29 @@ export default function PyhapaivaPage() {
                 </div>
 
                 {dayData.psalm.gloriaPatri && (
-                  <p className="text-xs text-stone-600 italic pt-2 border-t border-stone-200">
-                    {dayData.psalm.gloriaPatri}
-                  </p>
+                  <GloriaPatri
+                    text={dayData.psalm.gloriaPatri}
+                    className={`text-stone-900 font-serif ${textSizeClass} pl-1 pt-2 border-t border-stone-200`}
+                    testId="pyhapaiva-gloria-patri"
+                  />
+                )}
+
+                {dayData.psalm.gloriaPatri && dayData.psalm.antiphon && (
+                  <div className="bg-white border-l-4 border-amber-500 p-3 rounded-r-xl text-xs sm:text-sm text-stone-800 italic">
+                    <strong>Antifoni:</strong> &rdquo;{dayData.psalm.antiphon}&rdquo;
+                  </div>
                 )}
               </section>
             )}
+            {(dayData.extraPsalms || []).map((extra, idx) => (
+              <PsalmCard
+                key={`extra-psalm-${idx}`}
+                psalm={extra}
+                textSizeClass={textSizeClass}
+                title={`Päivän psalmi ${idx + 2}`}
+                testId={`pyhapaiva-psalm-${idx + 2}`}
+              />
+            ))}
 
             {/* Lectionary Readings: 1st Reading, 2nd Reading, Gospel */}
             <div className={`grid gap-6 ${pewSheetMode ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1'}`}>
