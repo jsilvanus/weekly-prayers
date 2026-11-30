@@ -1,4 +1,4 @@
--- Migration 032: every meditation is a composed page of building blocks.
+-- Migration 033: every meditation is a composed page of building blocks.
 --
 -- The meditation page renders `blocks` only (same vocabulary as the hartaus
 -- devotion page). Legacy per-meditation helper fields (beads, strands,
