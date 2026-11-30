@@ -255,35 +255,43 @@ function PrayerItem({ prayer, onApprove, onReject, onDelete, onPortalChange, onC
         </p>
       )}
 
-      {/* Main Page Portal Visibility Selector */}
-      <div className="bg-slate-50/90 border border-slate-200/80 rounded-xl p-2.5 mb-3 flex max-w-full flex-wrap items-center justify-between gap-2 min-w-0">
-        <span className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
-          <span>📌</span>
-          <span>Näkyvyys etusivun portaalissa (/):</span>
-        </span>
-        <div className="inline-flex max-w-full flex-wrap items-center gap-1 bg-white p-1 rounded-lg border border-slate-200">
-          {PORTAL_POSITION_OPTIONS.map((opt) => {
-            const isSelected = currentPortalPos === opt.id;
-            return (
-              <button
-                key={String(opt.id)}
-                type="button"
-                disabled={loading}
-                onClick={() => onPortalChange && onPortalChange(opt.id)}
-                className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all ${
-                  isSelected
-                    ? opt.id === null
-                      ? 'bg-slate-700 text-white shadow-2xs'
-                      : 'bg-primary-700 text-white shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-                }`}
-              >
-                {opt.shortLabel}
-              </button>
-            );
-          })}
+      {/* Main Page Portal Visibility Selector (lifting, highlighting, carousel): collapsed by default */}
+      <details className="group bg-slate-50/90 border border-slate-200/80 rounded-xl mb-3 max-w-full min-w-0">
+        <summary className="cursor-pointer list-none flex items-center justify-between gap-2 p-2.5 text-xs font-semibold text-slate-700 select-none">
+          <span className="flex items-center gap-1.5">
+            <span>📌</span>
+            <span>Näkyvyys etusivun portaalissa (/):</span>
+            <span className="font-bold text-primary-800">
+              {PORTAL_POSITION_OPTIONS.find((o) => o.id === currentPortalPos)?.label || 'Ei nostoa'}
+            </span>
+          </span>
+          <span className="text-[10px] text-slate-500 group-open:rotate-180 transition-transform" aria-hidden="true">▼</span>
+        </summary>
+        <div className="px-2.5 pb-2.5">
+          <div className="inline-flex max-w-full flex-wrap items-center gap-1 bg-white p-1 rounded-lg border border-slate-200">
+            {PORTAL_POSITION_OPTIONS.map((opt) => {
+              const isSelected = currentPortalPos === opt.id;
+              return (
+                <button
+                  key={String(opt.id)}
+                  type="button"
+                  disabled={loading}
+                  onClick={() => onPortalChange && onPortalChange(opt.id)}
+                  className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all ${
+                    isSelected
+                      ? opt.id === null
+                        ? 'bg-slate-700 text-white shadow-2xs'
+                        : 'bg-primary-700 text-white shadow-2xs'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                  }`}
+                >
+                  {opt.shortLabel}
+                </button>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      </details>
 
       {error && (
         <p role="alert" className="mb-3 rounded-lg bg-red-50 border border-red-200 p-2 text-sm text-red-800">
