@@ -6,6 +6,7 @@ import BlockBuilder from '../common/blocks/BlockBuilder';
 import { getYouTubeEmbedId } from '../common/blocks/BlockRenderer';
 import { ensureDevotionBlocks } from '../common/blocks/legacyDevotionAdapter';
 import { meditationClient } from '../common/blocks/meditationClient';
+import { todayStr } from '../../utils/dates';
 
 export default function DevotionManager() {
   const { t } = useTranslation();
@@ -17,7 +18,7 @@ export default function DevotionManager() {
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState(null);
 
-  const getTodayDate = () => new Date().toISOString().split('T')[0];
+  const getTodayDate = () => todayStr();
 
   const emptyForm = {
     id: null,

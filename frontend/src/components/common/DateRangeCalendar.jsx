@@ -1,21 +1,17 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { toLocalDateStr, parseLocalDate, rangeFromToday, inclusiveDayCount } from '../../utils/dates';
 
 function DateRangeCalendar({ startDate, endDate, onChange }) {
   const { t, i18n } = useTranslation();
 
   // Initial display month based on startDate or today
-  const initialDate = startDate ? new Date(startDate) : new Date();
+  const initialDate = startDate ? parseLocalDate(startDate) : new Date();
   const [currentYear, setCurrentYear] = useState(initialDate.getFullYear());
   const [currentMonth, setCurrentMonth] = useState(initialDate.getMonth()); // 0-indexed
 
   // Format Date to YYYY-MM-DD
-  const formatDateStr = (d) => {
-    const year = d.getFullYear();
-    const month = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  };
+  const formatDateStr = toLocalDateStr;
 
   const todayStr = formatDateStr(new Date());
 
@@ -77,10 +73,8 @@ function DateRangeCalendar({ startDate, endDate, onChange }) {
 
   // Presets
   const applyPreset = (daysCount) => {
-    const now = new Date();
-    const start = formatDateStr(now);
-    const end = new Date(now.getTime() + (daysCount - 1) * 24 * 60 * 60 * 1000);
-    onChange(start, formatDateStr(end));
+    const { startDate: start, endDate: end } = rangeFromToday(daysCount);
+    onChange(start, end);
   };
 
   const monthNames = [
@@ -96,9 +90,7 @@ function DateRangeCalendar({ startDate, endDate, onChange }) {
   // Calculate total days in selected range
   let durationDays = 0;
   if (startDate && endDate) {
-    const s = new Date(startDate);
-    const e = new Date(endDate);
-    durationDays = Math.round((e - s) / (1000 * 60 * 60 * 24)) + 1;
+    durationDays = inclusiveDayCount(startDate, endDate);
   }
 
   return (
