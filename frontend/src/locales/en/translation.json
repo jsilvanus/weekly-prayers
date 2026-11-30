@@ -177,8 +177,8 @@
           "loadError": "Could not load the summary.",
           "saveError": "Could not save the subscription.",
           "loading": "Loading…"
-          }
         }
+      }
     },
     "highlights": {
       "title": "Prayer Highlights",
@@ -229,7 +229,7 @@
       "highlightsOnly": "Print Highlights Only"
     },
     "stats": {
-      "tab": "Prayer counter",
+      "tab": "Statistics",
       "heading": "Prayer counter",
       "desc": "How many times parish members have pressed the \"I have prayed\" button. Counts only.",
       "thisWeek": "This week (week {{week}}, {{year}})",
@@ -241,7 +241,7 @@
       "loadError": "Could not load the statistics."
     },
     "mailing": {
-      "tab": "Prayer emails",
+      "tab": "Emails",
       "title": "Prayer emails",
       "intro": "Schedule weekly prayer emails for groups: choose the recipient group, the send dates and the time.",
       "heading": "Automatic sending",
@@ -396,6 +396,13 @@
           "admin_attested": "Added by staff (consent confirmed)"
         }
       }
+    },
+    "tabs": {
+      "home": "Home page",
+      "general": "General",
+      "look": "Appearance",
+      "integrations": "Integrations",
+      "platform": "Platform management"
     }
   },
   "common": {

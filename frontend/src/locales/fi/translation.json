@@ -177,8 +177,8 @@
           "loadError": "Yhteenvedon lataaminen epäonnistui.",
           "saveError": "Tilauksen tallentaminen epäonnistui.",
           "loading": "Ladataan…"
-          }
         }
+      }
     },
     "highlights": {
       "title": "Rukousnostot",
@@ -396,6 +396,13 @@
           "admin_attested": "Lisätty henkilökunnan toimesta (suostumus vahvistettu)"
         }
       }
+    },
+    "tabs": {
+      "home": "Etusivu",
+      "general": "Yleiset",
+      "look": "Ilme",
+      "integrations": "Integraatiot",
+      "platform": "Alustan hallinta"
     }
   },
   "common": {

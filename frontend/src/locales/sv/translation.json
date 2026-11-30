@@ -177,8 +177,8 @@
           "loadError": "Det gick inte att läsa in sammanfattningen.",
           "saveError": "Det gick inte att spara prenumerationen.",
           "loading": "Laddar…"
-          }
         }
+      }
     },
     "highlights": {
       "title": "Bönelyft",
@@ -229,7 +229,7 @@
       "highlightsOnly": "Skriv ut endast lyfta"
     },
     "stats": {
-      "tab": "Bönräknare",
+      "tab": "Statistik",
       "heading": "Bönräknare",
       "desc": "Hur många gånger församlingsmedlemmar tryckt på knappen \"Jag har bett\". Endast antal.",
       "thisWeek": "Denna vecka (v. {{week}}, {{year}})",
@@ -241,7 +241,7 @@
       "loadError": "Det gick inte att ladda statistiken."
     },
     "mailing": {
-      "tab": "Bönbrev",
+      "tab": "E-post",
       "title": "Bönbrev",
       "intro": "Schemalägg veckovisa bönbrev för grupper: välj mottagargrupp, utskicksdatum och klockslag.",
       "heading": "Automatiska utskick",
@@ -396,6 +396,13 @@
           "admin_attested": "Tillagd av personal (samtycke bekräftat)"
         }
       }
+    },
+    "tabs": {
+      "home": "Startsida",
+      "general": "Allmänt",
+      "look": "Utseende",
+      "integrations": "Integrationer",
+      "platform": "Plattformshantering"
     }
   },
   "common": {
