@@ -237,8 +237,8 @@ function PastorPrayerForm() {
           <div className="inline-flex items-center gap-1 bg-white p-1 rounded-lg border border-amber-200">
             {[
               { id: null, label: 'Ei nostoa' },
-              { id: 'above', label: '⬆️ Karusellin yläpuolella' },
-              { id: 'below', label: '⬇️ Karusellin alapuolella' },
+              { id: 'above', label: '⬆️ yläosa' },
+              { id: 'below', label: '⬇️ alaosa' },
               { id: 'carousel', label: '🎠 Karusellin diana' },
             ].map((opt) => (
               <button
@@ -356,9 +356,9 @@ function PastorPrayerForm() {
                     <div className="inline-flex items-center gap-1">
                       {[
                         { id: null, label: 'Ei nostoa' },
-                        { id: 'above', label: '⬆️ Yläpuolella' },
-                        { id: 'below', label: '⬇️ Alapuolella' },
-                        { id: 'carousel', label: '🎠 Karusellissa' },
+                        { id: 'above', label: '⬆️ yläosa' },
+                        { id: 'below', label: '⬇️ alaosa' },
+                        { id: 'carousel', label: '🎠 karuselli' },
                       ].map((opt) => {
                         const active = (prayer.portalPosition || null) === opt.id;
                         return (

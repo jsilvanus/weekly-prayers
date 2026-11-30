@@ -229,7 +229,7 @@ export default function MeditationPage() {
                   {med.portal_position && (
                     <span
                       className="text-[10px] font-bold text-teal-800 bg-teal-100 px-1.5 py-0.2 rounded-full"
-                      title={`Nostettu etusivulle (${med.portal_position === 'above' ? 'Karusellin yläpuolella' : 'Karusellin alapuolella'})`}
+                      title={`Nostettu etusivulle (${med.portal_position === 'above' ? 'yläosa' : 'alaosa'})`}
                     >
                       📌
                     </span>
@@ -328,8 +328,8 @@ export default function MeditationPage() {
                 className="input-field text-xs sm:text-sm"
               >
                 <option value="">Ei nostoa</option>
-                <option value="above">⬆️ Karusellin yläpuolelle</option>
-                <option value="below">⬇️ Karusellin alapuolelle</option>
+                <option value="above">⬆️ yläosa</option>
+                <option value="below">⬇️ alaosa</option>
               </select>
             </div>
             <div className="sm:col-span-4">
@@ -434,8 +434,8 @@ export default function MeditationPage() {
                       className="text-xs rounded-xl border border-teal-300 bg-white/90 px-2.5 py-1.5 text-teal-950 font-medium"
                     >
                       <option value="">📌 Ei etusivunostoa</option>
-                      <option value="above">📌 ⬆️ Karusellin yläpuolella</option>
-                      <option value="below">📌 ⬇️ Karusellin alapuolella</option>
+                      <option value="above">📌 ⬆️ yläosa</option>
+                      <option value="below">📌 ⬇️ alaosa</option>
                     </select>
                   </>
                 )}

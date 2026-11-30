@@ -232,8 +232,8 @@ function StaffPrayerForm() {
           <div className="inline-flex items-center gap-1 bg-white p-1 rounded-lg border border-primary-200">
             {[
               { id: null, label: 'Ei nostoa' },
-              { id: 'above', label: '⬆️ Karusellin yläpuolella' },
-              { id: 'below', label: '⬇️ Karusellin alapuolella' },
+              { id: 'above', label: '⬆️ yläosa' },
+              { id: 'below', label: '⬇️ alaosa' },
               { id: 'carousel', label: '🎠 Karusellin diana' },
             ].map((opt) => (
               <button

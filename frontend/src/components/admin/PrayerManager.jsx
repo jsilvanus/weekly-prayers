@@ -5,9 +5,9 @@ import { api } from '../../services/api';
 
 const PORTAL_POSITION_OPTIONS = [
   { id: null, label: 'Ei nostoa', shortLabel: 'Ei nostoa', icon: '—' },
-  { id: 'above', label: 'Karusellin yläpuolella', shortLabel: '⬆️ Yläpuolella', icon: '⬆️' },
-  { id: 'below', label: 'Karusellin alapuolella', shortLabel: '⬇️ Alapuolella', icon: '⬇️' },
-  { id: 'carousel', label: 'Karusellin diana', shortLabel: '🎠 Karusellissa', icon: '🎠' },
+  { id: 'above', label: 'yläosa', shortLabel: '⬆️ yläosa', icon: '⬆️' },
+  { id: 'below', label: 'alaosa', shortLabel: '⬇️ alaosa', icon: '⬇️' },
+  { id: 'carousel', label: 'karuselli', shortLabel: '🎠 karuselli', icon: '🎠' },
 ];
 
 function PrayerManager() {
@@ -256,12 +256,12 @@ function PrayerItem({ prayer, onApprove, onReject, onDelete, onPortalChange, onC
       )}
 
       {/* Main Page Portal Visibility Selector */}
-      <div className="bg-slate-50/90 border border-slate-200/80 rounded-xl p-2.5 mb-3 flex flex-wrap items-center justify-between gap-2">
+      <div className="bg-slate-50/90 border border-slate-200/80 rounded-xl p-2.5 mb-3 flex max-w-full flex-wrap items-center justify-between gap-2 min-w-0">
         <span className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
           <span>📌</span>
           <span>Näkyvyys etusivun portaalissa (/):</span>
         </span>
-        <div className="inline-flex flex-wrap items-center gap-1 bg-white p-1 rounded-lg border border-slate-200">
+        <div className="inline-flex max-w-full flex-wrap items-center gap-1 bg-white p-1 rounded-lg border border-slate-200">
           {PORTAL_POSITION_OPTIONS.map((opt) => {
             const isSelected = currentPortalPos === opt.id;
             return (

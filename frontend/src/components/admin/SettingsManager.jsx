@@ -520,8 +520,8 @@ function SettingsManager() {
                 <div className="inline-flex items-center gap-1 bg-slate-100 p-1 rounded-lg self-start">
                   {[
                     { id: 'none', label: 'Ei nostoa' },
-                    { id: 'above', label: '⬆️ Karusellin yläpuolella' },
-                    { id: 'below', label: '⬇️ Karusellin alapuolella' },
+                    { id: 'above', label: '⬆️ yläosa' },
+                    { id: 'below', label: '⬇️ alaosa' },
                     { id: 'carousel', label: '🎠 Karusellin diana' }
                   ].map((opt) => (
                     <button
@@ -556,8 +556,8 @@ function SettingsManager() {
                 <div className="inline-flex items-center gap-1 bg-slate-100 p-1 rounded-lg self-start">
                   {[
                     { id: 'none', label: 'Ei nostoa' },
-                    { id: 'above', label: '⬆️ Karusellin yläpuolella' },
-                    { id: 'below', label: '⬇️ Karusellin alapuolella' },
+                    { id: 'above', label: '⬆️ yläosa' },
+                    { id: 'below', label: '⬇️ alaosa' },
                     { id: 'carousel', label: '🎠 Karusellin diana' }
                   ].map((opt) => (
                     <button
@@ -604,8 +604,8 @@ function SettingsManager() {
                       <div className="inline-flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg self-start">
                         {[
                           { id: 'none', label: 'Ei' },
-                          { id: 'above', label: '⬆️ Ylä' },
-                          { id: 'below', label: '⬇️ Ala' },
+                          { id: 'above', label: '⬆️ yläosa' },
+                          { id: 'below', label: '⬇️ alaosa' },
                           { id: 'carousel', label: '🎠 Kar.' }
                         ].map((opt) => (
                           <button
@@ -688,7 +688,7 @@ function SettingsManager() {
 
                     {zoneSections.length === 0 ? (
                       <div className="p-3 rounded-xl bg-white/70 border border-dashed border-gray-300 text-center text-xs text-gray-500 italic">
-                        Ei osioita tässä vyöhykkeessä. Voit siirtää minkä tahansa osion tähän valitsemalla sen sijainniksi &rdquo;{zoneInfo.zone === 'above' ? 'Karusellin yläpuolella' : 'Karusellin alapuolella'}&rdquo;.
+                        Ei osioita tässä vyöhykkeessä. Voit siirtää minkä tahansa osion tähän valitsemalla sen sijainniksi &rdquo;{zoneInfo.zone === 'above' ? 'yläosa' : 'alaosa'}&rdquo;.
                       </div>
                     ) : (
                       <div className="space-y-2">
@@ -732,7 +732,7 @@ function SettingsManager() {
                                 </label>
 
                                 {/* Above / Below Carousel Position Switcher */}
-                                <div className="inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200">
+                                <div className="inline-flex max-w-full flex-wrap items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200">
                                   <button
                                     type="button"
                                     onClick={() => handleUpdateSection(sec.id, { position: 'above', order: 99 })}
@@ -743,7 +743,7 @@ function SettingsManager() {
                                     }`}
                                     title="Sijoita karusellin yläpuolelle"
                                   >
-                                    ⬆️ Yläpuolella
+                                    ⬆️ yläosa
                                   </button>
                                   <button
                                     type="button"
@@ -755,7 +755,7 @@ function SettingsManager() {
                                     }`}
                                     title="Sijoita karusellin alapuolelle"
                                   >
-                                    ⬇️ Alapuolella
+                                    ⬇️ alaosa
                                   </button>
                                 </div>
 

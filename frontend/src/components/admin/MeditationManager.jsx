@@ -284,8 +284,8 @@ export default function MeditationManager() {
                 className="input-field text-xs sm:text-sm"
               >
                 <option value="">Ei nostoa etusivulle</option>
-                <option value="above">⬆️ Karusellin yläpuolella</option>
-                <option value="below">⬇️ Karusellin alapuolella</option>
+                <option value="above">⬆️ yläosa</option>
+                <option value="below">⬇️ alaosa</option>
                 <option value="carousel">🎠 Karusellin diana</option>
               </select>
             </div>
@@ -398,8 +398,8 @@ export default function MeditationManager() {
                       }`}
                     >
                       <option value="">📌 Ei etusivunostoa</option>
-                      <option value="above">📌 ⬆️ Karusellin yläpuolella</option>
-                      <option value="below">📌 ⬇️ Karusellin alapuolella</option>
+                      <option value="above">📌 ⬆️ yläosa</option>
+                      <option value="below">📌 ⬇️ alaosa</option>
                       <option value="carousel">📌 🎠 Karusellin diana</option>
                     </select>
 
