@@ -131,7 +131,7 @@ export default function AdminPanel() {
     }
     if (isAdmin) {
       generalSubTabs.push({ id: 'users', label: t('admin.users.title') || 'Käyttäjähallinta & roolit', component: UserManager });
-      generalSubTabs.push({ id: 'tenants', label: '🏛️ Alustan hallinta', component: TenantManager });
+      generalSubTabs.push({ id: 'tenants', label: `🏛️ ${t('admin.platform.tab', 'Alustan hallinta')}`, component: TenantManager });
     }
 
     if (generalSubTabs.length > 0) {

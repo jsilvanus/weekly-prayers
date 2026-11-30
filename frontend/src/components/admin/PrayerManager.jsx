@@ -255,13 +255,22 @@ function PrayerItem({ prayer, onApprove, onReject, onDelete, onPortalChange, onC
         </p>
       )}
 
-      {/* Main Page Portal Visibility Selector */}
-      <div className="bg-slate-50/90 border border-slate-200/80 rounded-xl p-2.5 mb-3 flex max-w-full flex-wrap items-center justify-between gap-2 min-w-0">
-        <span className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
-          <span>📌</span>
-          <span>Näkyvyys etusivun portaalissa (/):</span>
-        </span>
-        <div className="inline-flex max-w-full flex-wrap items-center gap-1 bg-white p-1 rounded-lg border border-slate-200">
+      {/* Main Page Portal Visibility Selector (collapsible) */}
+      <details className="group bg-slate-50/90 border border-slate-200/80 rounded-xl mb-3 min-w-0" open={!!currentPortalPos}>
+        <summary className="cursor-pointer select-none p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-slate-700 list-none">
+          <span className="flex items-center gap-1.5">
+            <span>📌</span>
+            <span>Näkyvyys etusivun portaalissa (/):</span>
+          </span>
+          <span className="text-slate-500 font-normal">
+            {currentPortalPos
+              ? PORTAL_POSITION_OPTIONS.find((o) => o.id === currentPortalPos)?.label
+              : 'Ei nostoa'}
+            <span className="ml-1 inline-block transition-transform group-open:rotate-180">▾</span>
+          </span>
+        </summary>
+        <div className="px-2.5 pb-2.5 flex max-w-full flex-wrap items-center gap-2">
+          <div className="inline-flex max-w-full flex-wrap items-center gap-1 bg-white p-1 rounded-lg border border-slate-200">
           {PORTAL_POSITION_OPTIONS.map((opt) => {
             const isSelected = currentPortalPos === opt.id;
             return (
@@ -283,7 +292,8 @@ function PrayerItem({ prayer, onApprove, onReject, onDelete, onPortalChange, onC
             );
           })}
         </div>
-      </div>
+        </div>
+      </details>
 
       {error && (
         <p role="alert" className="mb-3 rounded-lg bg-red-50 border border-red-200 p-2 text-sm text-red-800">
