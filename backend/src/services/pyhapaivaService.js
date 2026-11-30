@@ -590,7 +590,8 @@ export function buildFallbackHolyDayData(dateStr, translation = 'KR92') {
   }
   const firstAdvent = getFirstAdventSunday(d.getFullYear());
   const churchYearStart = d >= firstAdvent ? d.getFullYear() : d.getFullYear() - 1;
-  const lectionaryYear = ((churchYearStart - 1999) % 3) + 1;
+  // Same rule as anno-api (getYearCycle): 2025–2026 is vuosikerta 2, 2026–2027 is 3
+  const lectionaryYear = ((churchYearStart + 1) % 3) + 1;
 
   // Only KR92 is offered for now; the translation argument is accepted but ignored.
   const normalizedTrans = 'KR92';
