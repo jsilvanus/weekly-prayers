@@ -6,6 +6,7 @@ import {
   updateOverride, 
   deleteOverride 
 } from '../services/bibleService.js';
+import { withStoredNotations } from '../services/canticleService.js';
 import { testAnnoApi, fetchLectionaryFromAnno, getNearestHourName } from '../services/annoService.js';
 import { requireAuth } from '../middleware/authenticate.js';
 import { requireWorker } from '../middleware/authorize.js';
@@ -29,7 +30,9 @@ router.get(['/hours', '/liturgical-hours', '/daily-hours'], async (req, res, nex
   try {
     const { date } = req.query;
     const targetDate = date || new Date().toISOString().split('T')[0];
-    const { lectionary, source } = await fetchLectionaryFromAnno(targetDate);
+    const { lectionary: baseLectionary, source } = await fetchLectionaryFromAnno(targetDate);
+    // Gospel canticles carry their stored notation versions (notations[], default ABC as notation_abc)
+    const lectionary = await withStoredNotations(baseLectionary);
     const nearestHourKey = getNearestHourName();
     res.json({
       date: targetDate,
