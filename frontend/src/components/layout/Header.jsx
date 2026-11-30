@@ -5,7 +5,6 @@ import { useAuth } from '../../context/AuthContext';
 import { useSettings } from '../../context/SettingsContext';
 import { useTenant } from '../../context/TenantContext';
 import LanguageSelector from './LanguageSelector';
-import { ChurchCircleLogo, LocalParishLogo } from '../../assets/churchIcons';
 import { withBasePath } from '../../services/api';
 
 const roleBadgeStyles = {
@@ -31,8 +30,6 @@ function Header() {
   const parishName = currentTenant?.name || settings.parish_name || 'Tuomiokirkkoseurakunta';
   const brandName = settings.brand_name || t('app.title') || 'Rukoushetki';
   const headerProminence = settings.header_prominence || 'parish';
-  const showChurchLogo = settings.show_church_logo !== 'false';
-  const showParishLogo = settings.show_parish_logo !== 'false';
 
 
   // Automatically close mobile menu on route change
@@ -95,46 +92,6 @@ function Header() {
         <div className="flex items-center justify-between h-16 md:h-18">
           {/* Brand & Logos Section */}
           <Link to="/" className="flex items-center gap-2.5 sm:gap-3 group min-w-0 mr-2">
-            {/* General Church Logo (Suomen ev.lut. kirkon virallinen ympyrälogo) */}
-            {showChurchLogo && (
-              <div
-                className="text-primary-700 hover:text-primary-800 transition-colors shrink-0"
-                title="Suomen evankelis-luterilainen kirkko"
-              >
-                {settings.church_logo_url ? (
-                  <img
-                    src={withBasePath(settings.church_logo_url)}
-                    alt="Kirkon logo"
-                    className="h-9 w-9 sm:h-[46px] sm:w-[46px] md:h-[50px] md:w-[50px] object-contain rounded-full"
-                  />
-                ) : (
-                  <ChurchCircleLogo
-                    variant={settings.church_logo_variant || currentTenant?.church_logo_variant || 'auto'}
-                    userLocale={i18n?.language}
-                    className="w-9 h-9 sm:w-[46px] sm:h-[46px] md:w-[50px] md:h-[50px]"
-                  />
-                )}
-              </div>
-            )}
-
-            {/* Local Parish Logo (visible on mobile and desktop) */}
-            {showParishLogo && (
-              <div
-                className="text-amber-600 transition-colors border-l border-gray-200 pl-2 sm:pl-2.5 shrink-0"
-                title={parishName}
-              >
-                {settings.parish_logo_url ? (
-                  <img
-                    src={withBasePath(settings.parish_logo_url)}
-                    alt="Seurakunnan logo"
-                    className="h-7 w-7 sm:h-8 sm:w-8 md:h-9 md:w-9 object-contain"
-                  />
-                ) : (
-                  <LocalParishLogo className="w-7 h-7 sm:w-8 sm:h-8 md:w-9 md:h-9 text-amber-600" />
-                )}
-              </div>
-            )}
-
             {/* Parish & App Title with Martti Font */}
             <div className="flex flex-col min-w-0">
               <span className="font-martti text-sm sm:text-base md:text-lg font-bold text-primary-900 group-hover:text-primary-700 transition-colors leading-tight truncate">

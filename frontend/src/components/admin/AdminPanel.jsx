@@ -9,6 +9,11 @@ import PastorPrayerForm from './PastorPrayerForm';
 import BishopPrayerForm from './BishopPrayerForm';
 import HighlightManager from './HighlightManager';
 import SettingsManager from './SettingsManager';
+
+const SettingsEtusivu = () => <SettingsManager tab="etusivu" />;
+const SettingsYleiset = () => <SettingsManager tab="yleiset" />;
+const SettingsIlme = () => <SettingsManager tab="ilme" />;
+const SettingsIntegraatiot = () => <SettingsManager tab="integraatiot" />;
 import MailingManager from './MailingManager';
 import PrayerStats from './PrayerStats';
 import TenantManager from './TenantManager';
@@ -117,19 +122,22 @@ export default function AdminPanel() {
     // 5. Yleiset asetukset (General Settings)
     const generalSubTabs = [];
     if (isCoordinatorOrAbove) {
-      generalSubTabs.push({ id: 'settings', label: 'Seurakunnan asetukset', component: SettingsManager });
+      generalSubTabs.push({ id: 'settings_etusivu', label: '🏠 Etusivu', component: SettingsEtusivu });
+      generalSubTabs.push({ id: 'settings_yleiset', label: '⛪ Yleiset', component: SettingsYleiset });
+      generalSubTabs.push({ id: 'settings_ilme', label: '🎨 Ilme', component: SettingsIlme });
+      generalSubTabs.push({ id: 'settings_integraatiot', label: '🔌 Integraatiot', component: SettingsIntegraatiot });
       generalSubTabs.push({ id: 'mailing', label: t('admin.mailing.tab'), component: MailingManager });
       generalSubTabs.push({ id: 'stats', label: t('admin.stats.tab'), component: PrayerStats });
     }
     if (isAdmin) {
       generalSubTabs.push({ id: 'users', label: t('admin.users.title') || 'Käyttäjähallinta & roolit', component: UserManager });
-      generalSubTabs.push({ id: 'tenants', label: '🏛️ Seurakunnat (Tenants)', component: TenantManager });
+      generalSubTabs.push({ id: 'tenants', label: '🏛️ Alustan hallinta', component: TenantManager });
     }
 
     if (generalSubTabs.length > 0) {
       domains.push({
         id: 'general',
-        label: 'Yleiset asetukset',
+        label: 'Seurakunnan asetukset',
         icon: '⚙️',
         subTabs: generalSubTabs,
       });

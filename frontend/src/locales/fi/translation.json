@@ -241,7 +241,7 @@
       "loadError": "Tilastojen lataus epäonnistui."
     },
     "mailing": {
-      "tab": "Esirukousviestit",
+      "tab": "Sähköpostit",
       "title": "Esirukousviestit",
       "intro": "Ajasta viikoittaisia esirukousviestejä ryhmille: valitse kohderyhmä, lähetyspäivät ja kellonaika.",
       "heading": "Automaattilähetys",
