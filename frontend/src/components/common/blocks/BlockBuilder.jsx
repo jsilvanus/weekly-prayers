@@ -231,6 +231,7 @@ export default function BlockBuilder({ blocks = [], onChange, title = '' }) {
   const [previewMode, setPreviewMode] = useState('edit'); // 'edit' | 'preview' | 'print'
   const [printLayout, setPrintLayout] = useState('indented'); // 'standard' | 'indented' | 'compact'
   const [splitView, setSplitView] = useState(false); // live preview beside the editor (lg+ only)
+  const [lentMode, setLentMode] = useState(false); // hour templates in Lent wording
 
   const handleAddBlock = (paletteItem) => {
     const newBlock = {
@@ -1131,11 +1132,15 @@ export default function BlockBuilder({ blocks = [], onChange, title = '' }) {
             {/* Hour-of-prayer templates: one click adds the whole order of service */}
             <div className="flex flex-wrap items-center gap-2 p-3 rounded-2xl border border-dashed border-stone-300 bg-stone-50">
               <span className="text-xs font-semibold text-stone-700">Lisää koko rukoushetki:</span>
+              <label className="flex items-center gap-1.5 text-xs text-stone-700">
+                <input type="checkbox" checked={lentMode} onChange={(e) => setLentMode(e.target.checked)} />
+                <span>Paastonaika</span>
+              </label>
               {HOUR_TEMPLATES.map((t) => (
                 <button
                   key={t.id}
                   type="button"
-                  onClick={() => onChange([...blocks, ...instantiateTemplate(t)])}
+                  onClick={() => onChange([...blocks, ...instantiateTemplate(t, { lent: lentMode })])}
                   className="text-xs px-3 py-1.5 rounded-lg border border-teal-300 bg-white text-teal-900 hover:bg-teal-50"
                 >
                   {t.label}
