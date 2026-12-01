@@ -66,6 +66,9 @@
 
   /* Block builder form controls: full width and outlined. Scoped to .block-builder
      so the shared app styles are unchanged. Checkboxes/radios keep native rendering. */
+  /* Shared form field look (admin forms such as the meditation editor).
+     .input-field previously had no rule, so those inputs were unstyled and small. */
+  .input-field,
   .block-builder input:not([type='checkbox']):not([type='radio']),
   .block-builder select:not(.print-layout-select),
   .block-builder textarea {
