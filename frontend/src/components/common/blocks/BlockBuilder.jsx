@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import BlockRenderer from './BlockRenderer';
+import BlockRenderer, { getBreathPhases } from './BlockRenderer';
 
 export const BLOCK_PALETTE = [
   {
@@ -141,7 +141,13 @@ export const BLOCK_PALETTE = [
       inBreath: 'Herra Jeesus Kristus, Jumalan Poika',
       outBreath: 'Armahda minua syntistä',
       alternativeShort: 'Sisään: "Herra Jeesus" — Ulos: "Armahda"',
-      cycleSeconds: 5,
+      allowUserDefine: false,
+      phases: [
+        { key: 'hold_before', label: 'Pidätä ennen aloitusta', seconds: 4, prayer: '' },
+        { key: 'in', label: 'Sisäänhengitys', seconds: 4, prayer: 'Herra Jeesus Kristus, Jumalan Poika' },
+        { key: 'hold', label: 'Pidätä', seconds: 2, prayer: '' },
+        { key: 'out', label: 'Uloshengitys', seconds: 4, prayer: 'Armahda minua syntistä' },
+      ],
     },
   },
   {
@@ -188,20 +194,14 @@ export const BLOCK_PALETTE = [
           index: 1,
           name: 'Jumala-helmi',
           color: 'gold',
-          colorName: 'Kultainen',
-          shape: 'Suuri kultainen helmi',
-          symbolism: 'Jumalan rajaton rakkaus ja läsnäolo.',
-          scripture: 'Ps. 139:5',
+          description: 'Jumalan rajaton rakkaus ja läsnäolo.',
           prayer: 'Sinä olet rajaton, sinä olet lähellä. Aamen.',
         },
         {
           index: 2,
           name: 'Hiljaisuuden helmi',
           color: 'pearl',
-          colorName: 'Helmiäisvalkoinen',
-          shape: 'Pitkulainen helmi',
-          symbolism: 'Lepo Jumalan kasvojen edessä.',
-          scripture: 'Ps. 62:2',
+          description: 'Lepo Jumalan kasvojen edessä.',
           prayer: 'Herra, anna minulle hiljaisuuden rauha.',
         },
       ],
@@ -667,23 +667,69 @@ export default function BlockBuilder({ blocks = [], onChange, title = '' }) {
                       )}
 
                       {block.type === 'breathing_timer' && (
-                        <div className="grid gap-2 sm:grid-cols-2">
+                        <div className="space-y-2">
                           <input
                             type="text"
-                            placeholder="Sisäänhengityksen rukouslause"
-                            value={data.inBreath || ''}
-                            onChange={(e) => handleUpdateBlockData(idx, { inBreath: e.target.value })}
+                            placeholder="Otsikko"
+                            value={data.title || ''}
+                            onChange={(e) => handleUpdateBlockData(idx, { title: e.target.value })}
                             className="input-field text-xs sm:text-sm"
                           />
-                          <input
-                            type="text"
-                            placeholder="Uloshengityksen rukouslause"
-                            value={data.outBreath || ''}
-                            onChange={(e) =>
-                              handleUpdateBlockData(idx, { outBreath: e.target.value })
-                            }
-                            className="input-field text-xs sm:text-sm"
-                          />
+                          <label className="flex items-center gap-2 text-xs text-stone-700">
+                            <input
+                              type="checkbox"
+                              checked={data.allowUserDefine === true}
+                              onChange={(e) =>
+                                handleUpdateBlockData(idx, { allowUserDefine: e.target.checked })
+                              }
+                            />
+                            <span>Käyttäjä voi määrittää rytmin itse (kestot)</span>
+                          </label>
+                          {getBreathPhases(data).map((ph, pIdx) => (
+                            <div
+                              key={pIdx}
+                              className="grid gap-2 sm:grid-cols-4 bg-stone-50 p-2 rounded-xl"
+                            >
+                              <input
+                                type="text"
+                                placeholder="Vaihe (esim. Sisäänhengitys)"
+                                value={ph.label || ''}
+                                onChange={(e) => {
+                                  const next = getBreathPhases(data).map((p, j) =>
+                                    j === pIdx ? { ...p, label: e.target.value } : p
+                                  );
+                                  handleUpdateBlockData(idx, { phases: next });
+                                }}
+                                className="input-field text-xs"
+                              />
+                              <input
+                                type="number"
+                                min={1}
+                                max={60}
+                                title="Kesto sekunneissa"
+                                value={ph.seconds ?? 4}
+                                onChange={(e) => {
+                                  const next = getBreathPhases(data).map((p, j) =>
+                                    j === pIdx ? { ...p, seconds: Math.max(1, parseInt(e.target.value, 10) || 1) } : p
+                                  );
+                                  handleUpdateBlockData(idx, { phases: next });
+                                }}
+                                className="input-field text-xs"
+                              />
+                              <input
+                                type="text"
+                                placeholder="Rukous tässä vaiheessa (valinnainen)"
+                                value={ph.prayer || ''}
+                                onChange={(e) => {
+                                  const next = getBreathPhases(data).map((p, j) =>
+                                    j === pIdx ? { ...p, prayer: e.target.value } : p
+                                  );
+                                  handleUpdateBlockData(idx, { phases: next });
+                                }}
+                                className="input-field text-xs sm:col-span-2"
+                              />
+                            </div>
+                          ))}
                         </div>
                       )}
 
@@ -786,6 +832,133 @@ export default function BlockBuilder({ blocks = [], onChange, title = '' }) {
                         </div>
                       )}
 
+                      {block.type === 'multi_strand' && (
+                        <div className="space-y-3">
+                          <input
+                            type="text"
+                            placeholder="Otsikko"
+                            value={data.title || ''}
+                            onChange={(e) => handleUpdateBlockData(idx, { title: e.target.value })}
+                            className="input-field text-xs sm:text-sm"
+                          />
+                          <input
+                            type="text"
+                            placeholder="Johdanto (esim. Kudo sanasta nelisäikeinen seppele:)"
+                            value={data.description || ''}
+                            onChange={(e) => handleUpdateBlockData(idx, { description: e.target.value })}
+                            className="input-field text-xs sm:text-sm"
+                          />
+                          <div className="text-[11px] font-semibold text-stone-600">Säikeet</div>
+                          {(data.strands || []).map((st, sIdx) => (
+                            <div key={sIdx} className="grid gap-2 sm:grid-cols-3 bg-stone-50 p-2 rounded-xl">
+                              <input
+                                type="text"
+                                placeholder="Säikeen nimi"
+                                value={st.name || ''}
+                                onChange={(e) => {
+                                  const next = [...(data.strands || [])];
+                                  next[sIdx] = { ...next[sIdx], name: e.target.value };
+                                  handleUpdateBlockData(idx, { strands: next });
+                                }}
+                                className="input-field text-xs"
+                              />
+                              <input
+                                type="text"
+                                placeholder="Kysymys"
+                                value={st.question || ''}
+                                onChange={(e) => {
+                                  const next = [...(data.strands || [])];
+                                  next[sIdx] = { ...next[sIdx], question: e.target.value };
+                                  handleUpdateBlockData(idx, { strands: next });
+                                }}
+                                className="input-field text-xs"
+                              />
+                              <input
+                                type="text"
+                                placeholder="Selitys"
+                                value={st.explanation || ''}
+                                onChange={(e) => {
+                                  const next = [...(data.strands || [])];
+                                  next[sIdx] = { ...next[sIdx], explanation: e.target.value };
+                                  handleUpdateBlockData(idx, { strands: next });
+                                }}
+                                className="input-field text-xs"
+                              />
+                            </div>
+                          ))}
+                          <div className="flex items-center justify-between">
+                            <span className="text-[11px] font-semibold text-stone-600">
+                              Esimerkit (lisää henkilökunta)
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleUpdateBlockData(idx, {
+                                  examples: [
+                                    ...(data.examples || []),
+                                    {
+                                      id: `ex_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                                      title: `Esimerkki ${(data.examples || []).length + 1}`,
+                                      strands: (data.strands || []).map((s) => ({
+                                        label: s.name || '',
+                                        text: '',
+                                      })),
+                                    },
+                                  ],
+                                })
+                              }
+                              className="text-xs text-teal-800 font-semibold hover:underline"
+                            >
+                              + Lisää esimerkki
+                            </button>
+                          </div>
+                          {(data.examples || []).map((ex, eIdx) => (
+                            <div key={ex.id || eIdx} className="space-y-2 p-2 rounded-xl border border-stone-200">
+                              <div className="flex items-center gap-2">
+                                <input
+                                  type="text"
+                                  placeholder="Esimerkin otsikko"
+                                  value={ex.title || ''}
+                                  onChange={(e) => {
+                                    const next = [...(data.examples || [])];
+                                    next[eIdx] = { ...next[eIdx], title: e.target.value };
+                                    handleUpdateBlockData(idx, { examples: next });
+                                  }}
+                                  className="input-field text-xs sm:text-sm flex-1"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleUpdateBlockData(idx, {
+                                      examples: (data.examples || []).filter((_, j) => j !== eIdx),
+                                    })
+                                  }
+                                  className="px-2.5 py-1 text-xs rounded border border-rose-200 text-rose-700 hover:bg-rose-50"
+                                >
+                                  Poista
+                                </button>
+                              </div>
+                              {(data.strands || []).map((s, sIdx) => (
+                                <textarea
+                                  key={sIdx}
+                                  rows={2}
+                                  placeholder={`${s.name || `Säie ${sIdx + 1}`}: esimerkin teksti`}
+                                  value={(ex.strands || [])[sIdx]?.text || ''}
+                                  onChange={(e) => {
+                                    const next = [...(data.examples || [])];
+                                    const strandsCopy = [...(ex.strands || [])];
+                                    strandsCopy[sIdx] = { label: s.name || '', text: e.target.value };
+                                    next[eIdx] = { ...next[eIdx], strands: strandsCopy };
+                                    handleUpdateBlockData(idx, { examples: next });
+                                  }}
+                                  className="input-field text-xs sm:text-sm font-serif"
+                                />
+                              ))}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
                       {block.type === 'bead_sequence' && (
                         <div className="space-y-2">
                           <fieldset className="space-y-2 p-3 bg-stone-50 rounded-xl border border-stone-200">
@@ -856,8 +1029,8 @@ export default function BlockBuilder({ blocks = [], onChange, title = '' }) {
                                       name: 'Uusi helmi',
                                       color: 'pearl',
                                       colorName: 'Helmiäinen',
-                                      symbolism: '',
-                                      scripture: '',
+                                      size: 'small',
+                                      description: '',
                                       prayer: '',
                                     },
                                   ],
@@ -894,6 +1067,7 @@ export default function BlockBuilder({ blocks = [], onChange, title = '' }) {
                                   }}
                                   className="input-field text-xs"
                                 >
+                                  <option value="cross">Risti</option>
                                   <option value="gold">Kultainen</option>
                                   <option value="pearl">Helmiäinen</option>
                                   <option value="white">Valkoinen</option>
@@ -905,6 +1079,21 @@ export default function BlockBuilder({ blocks = [], onChange, title = '' }) {
                                   <option value="green">Vihreä</option>
                                   <option value="purple">Violetti</option>
                                 </select>
+                                <label className="flex items-center gap-2 text-xs text-stone-700">
+                                  <input
+                                    type="checkbox"
+                                    checked={bead.size === 'big'}
+                                    onChange={(e) => {
+                                      const nextBeads = [...(data.beads || [])];
+                                      nextBeads[bIdx] = {
+                                        ...nextBeads[bIdx],
+                                        size: e.target.checked ? 'big' : 'small',
+                                      };
+                                      handleUpdateBlockData(idx, { beads: nextBeads });
+                                    }}
+                                  />
+                                  <span>Iso helmi (pois päältä = pieni)</span>
+                                </label>
                                 <input
                                   type="text"
                                   placeholder="Helmen rukous"
@@ -915,6 +1104,17 @@ export default function BlockBuilder({ blocks = [], onChange, title = '' }) {
                                     handleUpdateBlockData(idx, { beads: nextBeads });
                                   }}
                                   className="input-field text-xs"
+                                />
+                                <textarea
+                                  rows={2}
+                                  placeholder="Kuvaus (esim. salaisuus tai raamatunkohta)"
+                                  value={bead.description || ''}
+                                  onChange={(e) => {
+                                    const nextBeads = [...(data.beads || [])];
+                                    nextBeads[bIdx] = { ...nextBeads[bIdx], description: e.target.value };
+                                    handleUpdateBlockData(idx, { beads: nextBeads });
+                                  }}
+                                  className="input-field text-xs sm:col-span-2"
                                 />
                               </div>
                             ))}

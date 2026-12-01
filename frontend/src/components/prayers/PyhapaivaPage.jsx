@@ -600,13 +600,13 @@ export default function PyhapaivaPage() {
             )}
 
             {/* Roles for this holy day: role name and the person holding it */}
-            {Array.isArray(dayData.roles) && dayData.roles.length > 0 && (
+            {Array.isArray(dayData.roles) && dayData.roles.some((r) => r.holder) && (
               <section className="bg-white border border-stone-200 rounded-2xl p-5 sm:p-6 space-y-3" data-testid="pyhapaiva-roles">
                 <h3 className="font-martti text-sm font-bold uppercase tracking-wider text-stone-800">
                   Tehtävät
                 </h3>
                 <ul className="divide-y divide-stone-100">
-                  {dayData.roles.map((role, idx) => (
+                  {dayData.roles.filter((r) => r.holder).map((role, idx) => (
                     <li key={`${role.name}-${idx}`} className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2 text-sm">
                       <span className="font-semibold text-stone-800">{role.name}</span>
                       <span className="text-stone-700">{role.holder || '–'}</span>

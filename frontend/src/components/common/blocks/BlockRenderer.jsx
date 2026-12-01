@@ -168,7 +168,7 @@ function BeadSequenceSubBlock({ data = {}, isPrint = false }) {
                   : 'hover:scale-110 opacity-80 hover:opacity-100 w-6 h-6 sm:w-7 sm:h-7'
               }`}
             >
-              {idx + 1}
+              {b.color === 'cross' ? '✝' : idx + 1}
             </button>
           );
         })}
@@ -187,32 +187,13 @@ function BeadSequenceSubBlock({ data = {}, isPrint = false }) {
               <h4 className="font-martti text-lg sm:text-xl font-bold text-gray-900 leading-tight">
                 {bead.name}
               </h4>
-              {(bead.colorName || bead.shape) && (
-                <span className="text-xs text-gray-500">
-                  {bead.colorName} {bead.shape ? `(${bead.shape})` : ''}
-                </span>
-              )}
             </div>
           </div>
 
-          {bead.symbolism && (
+          {bead.description && (
             <div>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-primary-800 block mb-1">
-                Merkitys ja teologia
-              </span>
               <p className="text-xs sm:text-sm text-gray-700 leading-relaxed font-aptos">
-                {bead.symbolism}
-              </p>
-            </div>
-          )}
-
-          {bead.scripture && (
-            <div className="p-3 bg-white rounded-xl border border-gray-200/80">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800 block mb-0.5">
-                📖 Raamatunkohta
-              </span>
-              <p className="text-xs sm:text-sm text-gray-800 italic font-serif">
-                {bead.scripture}
+                {bead.description}
               </p>
             </div>
           )}
@@ -339,21 +320,50 @@ function MultiStrandSubBlock({ data = {}, isPrint = false }) {
 /**
  * 3. Breathing Timer Block (Jesus Prayer / Breath Prayer)
  */
+export const DEFAULT_BREATH_PHASES = [
+  { key: 'hold_before', label: 'Pidätä ennen aloitusta', seconds: 4, prayer: '' },
+  { key: 'in', label: 'Sisäänhengitys', seconds: 4, prayer: 'Herra Jeesus Kristus, Jumalan Poika' },
+  { key: 'hold', label: 'Pidätä', seconds: 2, prayer: '' },
+  { key: 'out', label: 'Uloshengitys', seconds: 4, prayer: 'Armahda minua syntistä' },
+];
+
+/**
+ * Breathing phases in order: hold before start, breath in, hold, breath out.
+ * Each phase has a label, a duration in seconds and an optional prayer.
+ * Legacy blocks (inBreath/outBreath/cycleSeconds only) are mapped to two phases.
+ */
+export function getBreathPhases(data = {}) {
+  if (Array.isArray(data.phases) && data.phases.length > 0) return data.phases;
+  const seconds = Math.max(Number(data.cycleSeconds || 5), 1);
+  return [
+    { key: 'in', label: 'Sisäänhengitys', seconds, prayer: data.inBreath || 'Herra Jeesus Kristus, Jumalan Poika' },
+    { key: 'out', label: 'Uloshengitys', seconds, prayer: data.outBreath || 'Armahda minua syntistä' },
+  ];
+}
+
 function BreathingTimerSubBlock({ data = {}, isPrint = false }) {
+  const basePhases = getBreathPhases(data);
+  const [customPhases, setCustomPhases] = useState(null);
   const [isActive, setIsActive] = useState(false);
-  const [phase, setPhase] = useState('in'); // 'in' | 'out'
-  const cycleMs = Math.max(Number(data.cycleSeconds || 5), 2) * 1000;
+  const [index, setIndex] = useState(0);
+  // End-user may adjust durations only when the staff toggle allows it.
+  const canDefine = data.allowUserDefine === true;
+  const phases = canDefine && customPhases ? customPhases : basePhases;
+  const current = phases[index % phases.length] || phases[0];
 
   useEffect(() => {
-    if (!isActive) return undefined;
-    const interval = setInterval(() => {
-      setPhase((p) => (p === 'in' ? 'out' : 'in'));
-    }, cycleMs);
-    return () => clearInterval(interval);
-  }, [isActive, cycleMs]);
+    if (!isActive || phases.length === 0) return undefined;
+    const ms = Math.max(Number(current.seconds || 1), 1) * 1000;
+    const timer = setTimeout(() => setIndex((i) => (i + 1) % phases.length), ms);
+    return () => clearTimeout(timer);
+  }, [isActive, index, phases.length, current.seconds]);
 
-  const inText = data.inBreath || data.inBreathText || 'Herra Jeesus Kristus, Jumalan Poika';
-  const outText = data.outBreath || data.outBreathText || 'Armahda minua syntistä';
+  const setSeconds = (pIdx, value) => {
+    const next = phases.map((p, j) =>
+      j === pIdx ? { ...p, seconds: Math.min(60, Math.max(1, Number(value) || 1)) } : p
+    );
+    setCustomPhases(next);
+  };
 
   if (isPrint) {
     return (
@@ -361,15 +371,16 @@ function BreathingTimerSubBlock({ data = {}, isPrint = false }) {
         <div className="font-bold text-sm text-stone-900">
           🌬️ {data.title || 'Huokausrukous ja hengitysrytmi'}
         </div>
-        <div>
-          <strong>Sisäänhengitys:</strong> &ldquo;{inText}&rdquo;
-        </div>
-        <div>
-          <strong>Uloshengitys:</strong> &ldquo;{outText}&rdquo;
-        </div>
+        {phases.map((p, i) => (
+          <div key={i}>
+            <strong>{p.label}</strong> ({p.seconds} s){p.prayer ? <>: &ldquo;{p.prayer}&rdquo;</> : null}
+          </div>
+        ))}
       </div>
     );
   }
+
+  const isBreathIn = current.key === 'in';
 
   return (
     <div className="card p-6 sm:p-8 text-center space-y-5 bg-gradient-to-b from-white to-sky-50/40">
@@ -383,23 +394,26 @@ function BreathingTimerSubBlock({ data = {}, isPrint = false }) {
       <div className="py-4 flex flex-col items-center justify-center">
         <div
           className={`rounded-full flex flex-col items-center justify-center transition-all duration-3000 ease-in-out shadow-lg ${
-            phase === 'in'
+            isBreathIn
               ? 'w-48 h-48 sm:w-56 sm:h-56 bg-sky-200/80 border-4 border-sky-400 text-sky-950 scale-105'
               : 'w-40 h-40 sm:w-44 sm:h-44 bg-teal-100/70 border-4 border-teal-400 text-teal-950 scale-95'
           }`}
         >
           <span className="text-xs sm:text-sm font-bold uppercase tracking-wider text-primary-800 mb-1">
-            {phase === 'in' ? 'Sisäänhengitys' : 'Uloshengitys'}
+            {isActive ? current.label : 'Valmis'}
           </span>
           <span className="text-xs sm:text-sm font-serif font-semibold max-w-[170px] text-center leading-snug px-2">
-            {phase === 'in' ? inText : outText}
+            {isActive ? current.prayer : ''}
           </span>
         </div>
 
         <div className="mt-6 flex items-center gap-3">
           <button
             type="button"
-            onClick={() => setIsActive((prev) => !prev)}
+            onClick={() => {
+              setIsActive((prev) => !prev);
+              setIndex(0);
+            }}
             className={`btn-primary text-xs sm:text-sm py-2 px-5 ${
               isActive ? 'bg-amber-600 hover:bg-amber-700' : ''
             }`}
@@ -408,6 +422,24 @@ function BreathingTimerSubBlock({ data = {}, isPrint = false }) {
           </button>
         </div>
       </div>
+
+      {canDefine && (
+        <div className="grid gap-2 sm:grid-cols-4 max-w-xl mx-auto text-xs text-stone-700">
+          {phases.map((p, pIdx) => (
+            <label key={p.key || pIdx} className="flex flex-col gap-1">
+              <span>{p.label} (s)</span>
+              <input
+                type="number"
+                min={1}
+                max={60}
+                value={p.seconds}
+                onChange={(e) => setSeconds(pIdx, e.target.value)}
+                className="rounded-md border border-stone-300 px-2 py-1"
+              />
+            </label>
+          ))}
+        </div>
+      )}
 
       {data.alternativeShort && (
         <div className="p-3 bg-white rounded-xl border border-sky-200 max-w-md mx-auto text-xs text-sky-900">
