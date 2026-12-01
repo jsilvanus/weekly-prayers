@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import BlockRenderer, { getBreathPhases } from './BlockRenderer';
+import { HOUR_TEMPLATES, instantiateTemplate } from './hourTemplates';
 
 export const BLOCK_PALETTE = [
   {
@@ -1126,6 +1127,21 @@ export default function BlockBuilder({ blocks = [], onChange, title = '' }) {
                 })}
               </div>
             )}
+
+            {/* Hour-of-prayer templates: one click adds the whole order of service */}
+            <div className="flex flex-wrap items-center gap-2 p-3 rounded-2xl border border-dashed border-stone-300 bg-stone-50">
+              <span className="text-xs font-semibold text-stone-700">Lisää koko rukoushetki:</span>
+              {HOUR_TEMPLATES.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => onChange([...blocks, ...instantiateTemplate(t)])}
+                  className="text-xs px-3 py-1.5 rounded-lg border border-teal-300 bg-white text-teal-900 hover:bg-teal-50"
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
 
             {/* Add Block Palette */}
             <div className="p-4 bg-stone-50 rounded-2xl border border-stone-200/90 space-y-2.5">
