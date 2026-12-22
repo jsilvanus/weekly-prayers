@@ -410,6 +410,12 @@ export function selectDueSubscriptions(now, rows) {
   return due;
 }
 
+export const DIGEST_SUBSCRIPTIONS_SQL = `SELECT s.id, s.user_id, s.frequency, s.channel, s.enabled, s.last_sent_at, s.created_at,
+            s.last_sent_at::text AS last_sent_text, u.email, u.role, u.tenant_id
+     FROM moderation_digest_subscriptions s
+     JOIN users u ON u.id = s.user_id
+     WHERE s.enabled AND s.channel = 'email' AND u.email IS NOT NULL`;
+
 /**
  * Scheduler job: sends due digests by email through the existing mail relay.
  * - Nothing to report and nothing awaiting review: no mail, last_sent_at unchanged.
@@ -422,13 +428,8 @@ export async function runDigestTick(now = new Date()) {
   const result = { sent: 0, skipped: 0, failed: 0 };
   if (!isMailingConfigured()) return result;
 
-  const res = await query(
-    `SELECT s.id, s.user_id, s.frequency, s.channel, s.enabled, s.last_sent_at, s.created_at,
-            s.last_sent_at::text AS last_sent_text, u.email, u.role, u.tenant_id
-     FROM moderation_digest_subscriptions s
-     JOIN users u ON u.id = s.user_id
-     WHERE s.enabled AND s.channel = 'email'`
-  );
+  // Users without an address have nothing to send to: they are left out, not counted as failed.
+  const res = await query(DIGEST_SUBSCRIPTIONS_SQL);
 
   for (const { row, sinceTs, untilTs } of selectDueSubscriptions(now, res.rows)) {
     const digest = await buildDigest(sinceTs, untilTs, row.tenant_id);

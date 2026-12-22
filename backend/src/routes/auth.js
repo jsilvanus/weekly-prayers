@@ -5,6 +5,7 @@ import { getAuthorizationUrl, exchangeCodeForTokens, parseUserFromToken } from '
 import { authConfig, oidcConfig, getOidcServerConfig, resetOidcServerConfig } from '../config/auth.js';
 import { findOrCreateUser, syncOidcUser } from '../services/userService.js';
 import { mapGroupsToRoleAndTenant } from '../services/oidcService.js';
+import { oidcIdentityFromClaims } from '../services/oidcIdentity.js';
 import { getTenantBySlugOrId } from '../services/tenantService.js';
 import { generateToken, revokeToken } from '../services/jwtService.js';
 import { requireAuth } from '../middleware/authenticate.js';
@@ -143,8 +144,8 @@ async function handleOidcCallback(req, res, next) {
       return res.redirect(`${frontendUrl}/#error=missing_sub`);
     }
 
-    const email = String(claims.email || claims.upn || claims.preferred_username || '');
-    const name = String(claims.name || claims.given_name || claims.preferred_username || email || sub);
+    // Address only from `email` (never upn/preferred_username); null when absent or unverified.
+    const { email, name } = oidcIdentityFromClaims(claims);
     const groups = Array.isArray(claims.groups) ? claims.groups.map(String) : [];
 
     // Map OIDC groups to role and tenant
