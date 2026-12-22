@@ -1,4 +1,5 @@
 import { query } from '../db/index.js';
+import { DEFAULT_DISPLAY_NAME } from './oidcIdentity.js';
 
 export async function findUserByMicrosoftOid(microsoftOid) {
   if (!microsoftOid) return null;
@@ -101,7 +102,9 @@ function isEmailInAdminList(email) {
   return adminList.includes(email.trim().toLowerCase());
 }
 
-async function shouldPromoteToAdmin(email) {
+export async function shouldPromoteToAdmin(email) {
+  // A person without an address is never the first admin: bootstrap needs an identity we can name.
+  if (!email) return false;
   if (isEmailInAdminList(email)) {
     return true;
   }
@@ -149,11 +152,14 @@ export async function findOrCreateUser({ microsoftOid, email, name }) {
   return user;
 }
 
-export async function syncOidcUser({ oidcSub, email, name, role, tenantId }) {
+export async function syncOidcUser({ oidcSub, email: rawEmail, name, role, tenantId }) {
+  // Blank or missing address means "no address": store NULL, never a made-up one.
+  const email = typeof rawEmail === 'string' && rawEmail.trim() ? rawEmail.trim() : null;
+
   // 1. Try to find by oidc_sub
   let user = await findUserByOidcSub(oidcSub);
 
-  // 2. Fall back to email matching
+  // 2. Fall back to email matching (only with a real address)
   if (!user && email) {
     user = await findUserByEmail(email);
     if (user) {
@@ -184,8 +190,8 @@ export async function syncOidcUser({ oidcSub, email, name, role, tenantId }) {
   } else {
     user = await createUser({
       oidcSub,
-      email: email || `${oidcSub}@oidc.local`,
-      name: name || email || oidcSub,
+      email,
+      name: name || DEFAULT_DISPLAY_NAME,
       role: promote ? 'admin' : (role || 'user'),
       tenantId: tenantId || null,
     });

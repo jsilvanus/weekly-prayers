@@ -154,6 +154,8 @@ components:
         email:
           type: string
           format: email
+          nullable: true
+          description: Null when the identity provider gave no verified address. Such a user is identified by oidc_sub only and never receives mail.
         name:
           type: string
         role:

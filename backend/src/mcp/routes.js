@@ -17,6 +17,7 @@ import {
 import { createMcpServer } from './server.js';
 import { findUserById, findUserByEmail, findUserByOidcSub, syncOidcUser } from '../services/userService.js';
 import { oidcConfig } from '../config/auth.js';
+import { oidcIdentityFromClaims } from '../services/oidcIdentity.js';
 import { revokeUser } from '../services/jwtService.js';
 
 const router = Router();
@@ -564,21 +565,21 @@ router.all('/mcp', async (req, res) => {
       });
       const payload = verified.payload;
       if (payload && payload.sub) {
+        // No address is linked or stored unless the provider verified it.
+        const { email, name } = oidcIdentityFromClaims(payload);
         try {
           user = await findUserByOidcSub(payload.sub);
           if (!user) {
             user = await findUserById(payload.sub);
           }
-          if (!user && payload.email) {
-            user = await findUserByEmail(payload.email);
+          if (!user && email) {
+            user = await findUserByEmail(email);
           }
         } catch {
           // DB may not be available in all environments
         }
 
         if (!user) {
-          const email = payload.email || `${payload.sub}@oidc.local`;
-          const name = payload.name || payload.preferred_username || email;
           let role = 'user';
           if (Array.isArray(payload.groups) && payload.groups.some((g) => /admin/i.test(g))) {
             role = 'admin';
@@ -596,7 +597,7 @@ router.all('/mcp', async (req, res) => {
             user = {
               id: payload.sub,
               name,
-              email,
+              email: null,
               role,
               isAnonymous: false
             };
