@@ -2,8 +2,9 @@ import { DEFAULT_SETTINGS, PERSONAL_SETTING_KEYS } from '../services/settingsSer
 
 /**
  * Personal data in the MCP tools (docs/mcp-personal-data.md). An AI client sees
- * prayer texts only when a person has checked them, names and contact details
- * in free text are masked, and settings and devotions show no people.
+ * prayer texts only when a person has checked them, authors' names and contact
+ * details are hidden, and settings and devotions show no people. Names written
+ * inside a text are not recognised (see docs/mcp-personal-data.md).
  *
  * Every tool result and resource is built here field by field (allowlist), so a
  * new database column stays hidden until it is added to a view. Views accept

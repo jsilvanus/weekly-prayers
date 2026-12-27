@@ -115,7 +115,7 @@ export function createMcpServer({ publicUrl, user, listAll = false }) {
   const isPrayerListUser = user && ['worker', 'coordinator', 'bishop', 'prayer_group', 'admin'].includes(user.role);
 
   // Personal data note shared by the tools that return people-related text.
-  const PRIVACY_NOTE = 'Nimet ja yhteystiedot piilotetaan (names and contact details are hidden).';
+  const PRIVACY_NOTE = 'Yhteystiedot ja tekijöiden nimet piilotetaan; tekstin sisällä olevia nimiä ei tunnisteta (contact details and authors\' names are hidden; names written inside a text are not recognised).';
 
   // ─────────────────────────────────────────────────────────────
   // 1. PUBLIC TOOLS (Available to anonymous parishioners & all users)

@@ -12,7 +12,8 @@ the views described here.
 
 | Personal data | What the AI gets |
 | --- | --- |
-| Names of people (authors, holders of roles, bishop and pastor names) | Not included. Role holders appear as an `assigned` flag (true or false) and a count. |
+| Names of people as fields (authors, holders of roles, bishop and pastor names) | Not included. Role holders appear as an `assigned` flag (true or false) and a count. |
+| Names written inside a free text (prayer, devotion, reflection) | Not recognised: shown as written. See Known limits. |
 | Email addresses and phone numbers in free text | Replaced by `[email hidden]` and `[phone hidden]`. |
 | Finnish personal identity codes in free text | Replaced by `[id hidden]`. |
 | Account ids and user ids | Not included anywhere. |

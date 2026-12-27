@@ -585,6 +585,36 @@ describe('no personal data reaches an AI client', () => {
     assert.equal(response.content[0].text, `Virhe / Error: ${HIDDEN_TEXT_MESSAGE}`);
   });
 
+  test('set_holy_day_override with only customHeading passes stored roles, service info, time and place through', async () => {
+    const inserts = [];
+    const saved = pool.query;
+    pool.query = async (text, params) => {
+      if (/^\s*INSERT INTO holy_day_overrides/.test(String(text))) inserts.push(params);
+      return fakeQuery(text, params);
+    };
+    try {
+      const server = createMcpServer({ publicUrl: PUBLIC_URL, user: ROLES[2].user });
+      const response = await server._registeredTools.set_holy_day_override.handler(
+        { targetDate: '2026-12-27', customHeading: 'New heading', tenant: 'tenant-slug' },
+        {}
+      );
+      assert.equal(response.isError, undefined, response.content[0].text);
+      assert.equal(inserts.length, 1);
+      const params = inserts[0];
+      // Given: the heading. Not given: everything else keeps the stored value.
+      assert.equal(params[3], 'New heading');
+      assert.equal(params[5], OVERRIDE_ROW.pastoral_reflection);
+      assert.equal(params[6], OVERRIDE_ROW.custom_collect);
+      assert.equal(params[11], OVERRIDE_ROW.portal_position);
+      assert.deepEqual(JSON.parse(params[8]), OVERRIDE_ROW.service_info);
+      assert.equal(params[15], OVERRIDE_ROW.time);
+      assert.equal(params[16], OVERRIDE_ROW.place);
+      assert.deepEqual(JSON.parse(params[17]), OVERRIDE_ROW.roles);
+    } finally {
+      pool.query = saved;
+    }
+  });
+
   test('set_holy_day_override keeps fields that were not given (roles, service info, heading)', async () => {
     const inserts = [];
     const saved = pool.query;
