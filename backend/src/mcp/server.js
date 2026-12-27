@@ -56,7 +56,10 @@ function authError(publicUrl, message = 'Tämä toiminto vaatii kirjautumisen se
   };
 }
 
-export function createMcpServer({ publicUrl, user }) {
+// listAll is used ONLY by the anonymous discovery path (routes.js). It widens
+// tool REGISTRATION so the catalogue lists every tool. Each handler still checks
+// the caller's role itself, so listing a tool grants no access to it.
+export function createMcpServer({ publicUrl, user, listAll = false }) {
   const server = new McpServer({
     name: 'weekly-prayers-mcp',
     version: '1.2.0'
@@ -332,7 +335,7 @@ export function createMcpServer({ publicUrl, user }) {
   // ─────────────────────────────────────────────────────────────
 
   // Tool: get_pending_prayers (Staff only)
-  if (isStaff) server.registerTool(
+  if (listAll || isStaff) server.registerTool(
     'get_pending_prayers',
     {
       description: 'Hae työntekijöiden tarkastusta ja hyväksyntää odottavat seurakuntalaisten rukouspyynnöt. Vaatii työntekijän roolin. (Staff only) Get prayer requests awaiting approval.',
@@ -370,7 +373,7 @@ export function createMcpServer({ publicUrl, user }) {
   );
 
   // Tool: approve_prayer (Staff only)
-  if (isStaff) server.registerTool(
+  if (listAll || isStaff) server.registerTool(
     'approve_prayer',
     {
       description: 'Hyväksy tai hylkää seurakuntalaisen rukouspyyntö. (Staff only) Approve or reject a pending prayer request.',
@@ -401,7 +404,7 @@ export function createMcpServer({ publicUrl, user }) {
   );
 
   // Tool: set_prayer_highlight (Coordinator+)
-  if (isCoordinator) server.registerTool(
+  if (listAll || isCoordinator) server.registerTool(
     'set_prayer_highlight',
     {
       description: 'Nosta rukousaihe esille (Z-prioriteetti) ja aseta sille aktiivinen nostoaika. Korkeimman Z-arvon aiheet näkyvät kärkinostoina (Top 1–4). Nostoaika oletuksena 1 viikko. Z=0 poistaa noston. (Coordinator+) Set prayer highlight priority and date range.',
@@ -443,7 +446,7 @@ export function createMcpServer({ publicUrl, user }) {
   );
 
   // Tool: create_staff_prayer (Staff only)
-  if (isStaff) server.registerTool(
+  if (listAll || isStaff) server.registerTool(
     'create_staff_prayer',
     {
       description: 'Luo työalan rukousaihe (esim. nuorisotyö, diakonia, lähetystyö). (Staff only) Create ministry prayer request.',
@@ -495,7 +498,7 @@ export function createMcpServer({ publicUrl, user }) {
   );
 
   // Tool: create_pastor_prayer (Admin only)
-  if (isAdmin) server.registerTool(
+  if (listAll || isAdmin) server.registerTool(
     'create_pastor_prayer',
     {
       description: 'Aseta seurakunnan kirkkoherran viikoittainen rukousaihe. (Admin only) Create or update pastor prayer topic.',
@@ -541,7 +544,7 @@ export function createMcpServer({ publicUrl, user }) {
   );
 
   // Tool: create_bishop_prayer (Bishop/Admin only)
-  if (isBishopOrAdmin) server.registerTool(
+  if (listAll || isBishopOrAdmin) server.registerTool(
     'create_bishop_prayer',
     {
       description: 'Aseta hiippakunnan piispan rukousaihe. Huom: piispan aiheen yhteydessä ei näytetä käyttäjän nimeä. (Bishop/Admin only) Create bishop prayer topic.',
@@ -586,7 +589,7 @@ export function createMcpServer({ publicUrl, user }) {
   );
 
   // Tool: get_intercession_list (Staff & Prayer Group only)
-  if (isPrayerListUser) server.registerTool(
+  if (listAll || isPrayerListUser) server.registerTool(
     'get_intercession_list',
     {
       description: 'Hae sunnuntain jumalanpalveluksen esirukouslista (saarnatuolilista/esilukijan lista). Sisältää piispan ja kirkkoherran aiheet, nostetut aiheet sekä seurakunnan ja seurakuntalaisten aiheet jäsenneltynä. (Staff & Prayer Group only) Get Sunday service intercessions.',
@@ -646,7 +649,7 @@ export function createMcpServer({ publicUrl, user }) {
   );
 
   // Tool: get_parish_settings (Admin only)
-  if (isAdmin) server.registerTool(
+  if (listAll || isAdmin) server.registerTool(
     'get_parish_settings',
     {
       description: 'Hae seurakunnan ilme-, väripaletti-, nostokuvake-, viikkosykli- ja logoasetukset. (Admin only) Get parish settings and branding.',
@@ -664,7 +667,7 @@ export function createMcpServer({ publicUrl, user }) {
   );
 
   // Tool: update_parish_settings (Admin only)
-  if (isAdmin) server.registerTool(
+  if (listAll || isAdmin) server.registerTool(
     'update_parish_settings',
     {
       description: 'Päivitä seurakunnan ilme- ja toiminta-asetuksia, kuten viikon vaihtumispäivä (week_rollover_day), viikkosykli (week_cycle_mode), nostokuvake (highlight_icon), seurakunnan nimi tai väripaletti. (Admin only) Update parish settings.',
@@ -718,7 +721,7 @@ export function createMcpServer({ publicUrl, user }) {
   );
 
   // Tool: construct_devotion (Devotion Author or Staff only)
-  if (isDevotionOrStaff) server.registerTool(
+  if (listAll || isDevotionOrStaff) server.registerTool(
     'construct_devotion',
     {
       description: 'Luo tai päivitä päivän hartaus (Hartaus) käyttäen joko jäsenneltyjä kenttiä tai rakennuspalikoita (blocks: intro, scripture, reflection, prayer, hymn, blessing, media_embed, candle_lighting, children_story, liturgical_psalm, versicle_response, silence_timer). Voit myös nostaa hartauden etusivun portaaliin (portalPosition: "above" | "below" | null). (Devotion Author or Staff only)',
@@ -801,7 +804,7 @@ export function createMcpServer({ publicUrl, user }) {
   );
 
   // Tool: construct_meditation (Devotion Author or Staff only)
-  if (isDevotionOrStaff) server.registerTool(
+  if (listAll || isDevotionOrStaff) server.registerTool(
     'construct_meditation',
     {
       description: 'Rakenna uusi meditaatio tai muokkaa olemassa olevaa meditaatiota rakennuspalikoista (blocks: intro, candle_lighting, children_story, multi_strand, bead_sequence, steps_guide, breathing_timer, silence_timer, liturgical_psalm, versicle_response, scripture, reflection, prayer, hymn, blessing, media_embed). Voit myös nostaa meditaation etusivulle (portalPosition: "above" | "below" | "none"). (Staff or Devotion Author only)',
@@ -901,7 +904,7 @@ export function createMcpServer({ publicUrl, user }) {
   );
 
   // Tool: set_holy_day_override (Staff only)
-  if (isStaff) server.registerTool(
+  if (listAll || isStaff) server.registerTool(
     'set_holy_day_override',
     {
       description: 'Aseta seurakunnan oma otsikko (customHeading), kuvaus (customDescription), paimenellinen saatesana (pastoralReflection), messutiedot (serviceInfo) ja etusivunosto (portalPosition: "above" | "below" | "none") tietylle kirkkovuoden pyhäpäivälle. (Staff only)',
@@ -941,7 +944,7 @@ export function createMcpServer({ publicUrl, user }) {
   );
 
   // Tool: set_prayer_portal_lift (Staff only)
-  if (isStaff) server.registerTool(
+  if (listAll || isStaff) server.registerTool(
     'set_prayer_portal_lift',
     {
       description: 'Nosta yksittäinen rukousaihe (piispan, kirkkoherran, työalan tai seurakuntalaisen julkinen rukous) suoraan pääportaalin (/) etusivulle karusellin yläpuolelle ("above"), alapuolelle ("below") tai poista nosto ("none"). (Staff only)',
