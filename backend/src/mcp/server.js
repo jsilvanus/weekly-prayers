@@ -8,23 +8,38 @@ import {
   updatePrayerHighlight,
   updatePrayerPortalPlacement
 } from '../services/prayerService.js';
-import { getCurrentWeekInfoForTenant, getWeekDates, formatDate } from '../utils/weekHelper.js';
+import { getCurrentWeekInfoForTenant, formatDate } from '../utils/weekHelper.js';
 import { getAllSettings, updateSettings } from '../services/settingsService.js';
-import { getAllTenants, getTenantHierarchy } from '../services/tenantService.js';
+import { getAllTenants } from '../services/tenantService.js';
 import { getBibleForDate } from '../services/bibleService.js';
 import { getDevotionForDate, saveDevotion } from '../services/devotionService.js';
 import { getActiveMeditationsList, saveMeditation } from '../services/meditationService.js';
-import { getHolyDayForDate, saveHolyDayOverride } from '../services/pyhapaivaService.js';
+import { getHolyDayForDate, getHolyDayOverrideRow, saveHolyDayOverride } from '../services/pyhapaivaService.js';
 import { decide, applyLlmSignal, llmReview } from '../services/moderation/index.js';
 import { recordDecision } from '../services/moderation/decisions.js';
 import { recordReject } from '../services/moderationDigest.js';
-import { displayContent } from '../services/prayerService.js';
 import { query } from '../db/index.js';
 import {
   resolveCountTenantId,
   getWeekCount,
   incrementWeekCount
 } from '../services/prayerCountService.js';
+import {
+  maskDeep,
+  findHiddenPart,
+  HIDDEN_TEXT_MESSAGE,
+  safeErrorMessage,
+  logToolError,
+  prayerView,
+  pendingPrayerView,
+  prayerLiftView,
+  settingsView,
+  devotionView,
+  meditationView,
+  holyDayView,
+  holyDayOverrideView,
+  dailyWordView
+} from './views.js';
 
 function result(data) {
   return {
@@ -44,6 +59,17 @@ function errorResult(message) {
   };
 }
 
+/** Logs the original error server-side and returns only the message an AI may see. */
+function toolError(tool, err) {
+  logToolError(tool, err);
+  return errorResult(safeErrorMessage(err));
+}
+
+/** Refuses a write whose text holds a mask (`[email hidden]` and the like). Returns null when the text is clean. */
+function refuseHiddenText(...values) {
+  return findHiddenPart(values) ? errorResult(HIDDEN_TEXT_MESSAGE) : null;
+}
+
 function authError(publicUrl, message = 'Tämä toiminto vaatii kirjautumisen seurakunnan tunnuksella (kirjaudu työntekijänä tai ylläpitäjänä).') {
   return {
     content: [{ type: 'text', text: message }],
@@ -54,6 +80,22 @@ function authError(publicUrl, message = 'Tämä toiminto vaatii kirjautumisen se
       ]
     }
   };
+}
+
+/** Grouped prayers (service output) as views. Public requests that nobody approved are left out for non-staff callers. */
+function prayerGroups(grouped, staff) {
+  const isApproved = (p) => (p.isApproved ?? p.is_approved) === true;
+  return {
+    bishop: grouped.bishop.map((p) => prayerView(p, { staff })),
+    pastor: grouped.pastor.map((p) => prayerView(p, { staff })),
+    staff: grouped.staff.map((p) => prayerView(p, { staff })),
+    public: grouped.public.filter((p) => staff || isApproved(p)).map((p) => prayerView(p, { staff }))
+  };
+}
+
+/** Text for a list entry: the content, or null with contentHidden when the text is not shown. */
+function textFields(view) {
+  return view.contentHidden ? { content: null, contentHidden: true } : { content: view.content };
 }
 
 // listAll is used ONLY by the anonymous discovery path (routes.js). It widens
@@ -72,6 +114,9 @@ export function createMcpServer({ publicUrl, user, listAll = false }) {
   const isBishopOrAdmin = user && ['bishop', 'admin'].includes(user.role);
   const isPrayerListUser = user && ['worker', 'coordinator', 'bishop', 'prayer_group', 'admin'].includes(user.role);
 
+  // Personal data note shared by the tools that return people-related text.
+  const PRIVACY_NOTE = 'Yhteystiedot ja tekijöiden nimet piilotetaan; tekstin sisällä olevia nimiä ei tunnisteta (contact details and authors\' names are hidden; names written inside a text are not recognised).';
+
   // ─────────────────────────────────────────────────────────────
   // 1. PUBLIC TOOLS (Available to anonymous parishioners & all users)
   // ─────────────────────────────────────────────────────────────
@@ -80,9 +125,9 @@ export function createMcpServer({ publicUrl, user, listAll = false }) {
   server.registerTool(
     'get_current_prayers',
     {
-      description: 'Hae tämänhetkisen rukousviikon aiheet (piispan aihe, kirkkoherran aihe, työalojen aiheet ja seurakuntalaisten aiheet) ja viikon tiedot, vastaa sitä mitä näkyy verkkosovelluksen etusivulla. Get current week prayer requests and week information as displayed on the main page.',
+      description: 'Hae tämänhetkisen rukousviikon aiheet (piispan aihe, kirkkoherran aihe, työalojen aiheet ja seurakuntalaisten aiheet) ja viikon tiedot, vastaa sitä mitä näkyy verkkosovelluksen etusivulla. Seurakuntalaisten rukouspyynnön teksti näkyy vain, kun työntekijä on hyväksynyt sen (muuten contentHidden: true). Get current week prayer requests and week information as displayed on the main page. A parishioner request text is shown only once staff has approved it (otherwise contentHidden: true). ' + PRIVACY_NOTE,
       inputSchema: {
-        tenant: z.string().optional().describe('Seurakunnan tai yhtymän slug (esim. "riihimaki", "tuomiokirkko"). Jos tyhjä, käytetään oletusseurakuntaa.')
+        tenant: z.string().optional().describe('Seurakunnan tai yhtymän slug (esim. "parish-a", "union-b"). Jos tyhjä, käytetään oletusseurakuntaa.')
       }
     },
     async (args) => {
@@ -95,33 +140,19 @@ export function createMcpServer({ publicUrl, user, listAll = false }) {
           tenantSlug
         });
 
+        const groups = prayerGroups(prayers, isStaff);
+        // Keys this tool has always returned for ministry prayers.
+        groups.staff = groups.staff.map((p) => ({ ...p, group: p.ministryGroup, tag: p.ministryTag }));
+
         return result({
           week: weekInfo.week,
           year: weekInfo.year,
           startDate: formatDate(weekInfo.startDate),
           endDate: formatDate(weekInfo.endDate),
-          prayers: {
-            bishop: prayers.bishop.map(p => ({ id: p.id, content: p.content, diocese: p.diocese })),
-            pastor: prayers.pastor.map(p => ({ id: p.id, content: p.content })),
-            staff: prayers.staff.map(p => ({
-              id: p.id,
-              content: p.content,
-              group: p.ministryGroup,
-              tag: p.ministryTag,
-              isHighlighted: (p.highlightPriority || 0) > 0,
-              highlightPriority: p.highlightPriority
-            })),
-            public: prayers.public.filter(p => isStaff || p.isApproved).map(p => ({
-              id: p.id,
-              content: p.content,
-              isApproved: p.isApproved,
-              isHighlighted: (p.highlightPriority || 0) > 0,
-              highlightPriority: p.highlightPriority
-            }))
-          }
+          prayers: groups
         });
       } catch (err) {
-        return errorResult(err.message);
+        return toolError('get_current_prayers', err);
       }
     }
   );
@@ -130,7 +161,7 @@ export function createMcpServer({ publicUrl, user, listAll = false }) {
   server.registerTool(
     'get_prayers_for_week',
     {
-      description: 'Hae tietyn viikon rukousaiheet viikkonumeron ja vuoden perusteella. Get prayers for a specific calendar week number and year.',
+      description: 'Hae tietyn viikon rukousaiheet viikkonumeron ja vuoden perusteella. Seurakuntalaisten tekstit näkyvät vain hyväksyttyinä (muuten contentHidden: true). Get prayers for a specific calendar week number and year. Parishioner texts are shown only once approved (otherwise contentHidden: true). ' + PRIVACY_NOTE,
       inputSchema: {
         week: z.number().int().min(1).max(53).describe('Viikon numero (1-53)'),
         year: z.number().int().min(2020).max(2100).describe('Vuosi (esim. 2026)'),
@@ -144,9 +175,9 @@ export function createMcpServer({ publicUrl, user, listAll = false }) {
           includeOriginal: isStaff,
           tenantSlug: args.tenant || null
         });
-        return result({ week: args.week, year: args.year, prayers });
+        return result({ week: args.week, year: args.year, prayers: prayerGroups(prayers, isStaff) });
       } catch (err) {
-        return errorResult(err.message);
+        return toolError('get_prayers_for_week', err);
       }
     }
   );
@@ -164,18 +195,12 @@ export function createMcpServer({ publicUrl, user, listAll = false }) {
         const todayStr = new Date().toISOString().split('T')[0];
         const bibleData = await getBibleForDate(todayStr).catch(() => null);
 
-        return result({
-          dailyWord: {
-            enabled: settings.daily_word_enabled === 'true',
-            title: settings.daily_word_title || 'Päivän sana',
-            verse: settings.daily_word_verse || 'Ps. 103:1–4',
-            content: settings.daily_word_content || '',
-            reflection: settings.daily_word_reflection || ''
-          },
+        return result(maskDeep({
+          dailyWord: dailyWordView(settings),
           lectionary: bibleData
-        });
+        }));
       } catch (err) {
-        return errorResult(err.message);
+        return toolError('get_daily_word', err);
       }
     }
   );
@@ -200,7 +225,7 @@ export function createMcpServer({ publicUrl, user, listAll = false }) {
           count
         });
       } catch (err) {
-        return errorResult(err.message);
+        return toolError('get_prayer_counts', err);
       }
     }
   );
@@ -226,7 +251,7 @@ export function createMcpServer({ publicUrl, user, listAll = false }) {
           newCount
         });
       } catch (err) {
-        return errorResult(err.message);
+        return toolError('increment_prayer_count', err);
       }
     }
   );
@@ -235,7 +260,7 @@ export function createMcpServer({ publicUrl, user, listAll = false }) {
   server.registerTool(
     'submit_public_prayer',
     {
-      description: 'Lähetä julkinen seurakuntalaisen rukouspyyntö. Aihe tarkastetaan tekoälyn ja työntekijöiden toimesta ennen esillepanoa. Submit a public prayer request from a parishioner.',
+      description: 'Lähetä julkinen seurakuntalaisen rukouspyyntö. Aihe tarkastetaan tekoälyn ja työntekijöiden toimesta ennen esillepanoa. Submit a public prayer request from a parishioner. The text is checked for personal data before it is stored; a request with personal data is rejected. The text is shown publicly only after a person has approved it.',
       inputSchema: {
         content: z.string().min(3).max(2000).describe('Rukouspyynnön teksti / Prayer request text'),
         startDate: z.string().optional().describe('Alkamispäivämäärä (YYYY-MM-DD), oletus: nykyinen viikko'),
@@ -244,6 +269,9 @@ export function createMcpServer({ publicUrl, user, listAll = false }) {
     },
     async (args) => {
       try {
+        const hidden = refuseHiddenText(args.content);
+        if (hidden) return hidden;
+
         let sDate = args.startDate;
         let eDate = args.endDate;
         if (!sDate || !eDate) {
@@ -296,7 +324,7 @@ export function createMcpServer({ publicUrl, user, listAll = false }) {
           endDate: eDate
         });
       } catch (err) {
-        return errorResult(err.message);
+        return toolError('submit_public_prayer', err);
       }
     }
   );
@@ -325,7 +353,7 @@ export function createMcpServer({ publicUrl, user, listAll = false }) {
           }))
         });
       } catch (err) {
-        return errorResult(err.message);
+        return toolError('list_parishes', err);
       }
     }
   );
@@ -338,36 +366,28 @@ export function createMcpServer({ publicUrl, user, listAll = false }) {
   if (listAll || isStaff) server.registerTool(
     'get_pending_prayers',
     {
-      description: 'Hae työntekijöiden tarkastusta ja hyväksyntää odottavat seurakuntalaisten rukouspyynnöt. Vaatii työntekijän roolin. (Staff only) Get prayer requests awaiting approval.',
+      description: 'Hae työntekijöiden tarkastusta ja hyväksyntää odottavat seurakuntalaisten rukouspyynnöt. Vaatii työntekijän roolin. Tekstiä ei näytetä ennen kuin henkilö on tarkistanut sen sovelluksessa (contentHidden: true); tarkistus tehdään reviewUrl-osoitteessa. (Staff only) Get prayer requests awaiting approval. Text is hidden until a person has checked it in the app at reviewUrl. ' + PRIVACY_NOTE,
       inputSchema: {}
     },
     async () => {
       if (!isStaff) return authError(publicUrl);
       try {
         const res = await query(
-          `SELECT pr.*, u.name as author_name, t.name as tenant_name
+          `SELECT pr.id, pr.type, pr.redacted_content, pr.redaction_status,
+                  pr.ai_flagged, pr.ai_flag_reason, pr.start_date, pr.end_date,
+                  pr.created_at, pr.is_approved
            FROM prayer_requests pr
-           LEFT JOIN users u ON pr.user_id = u.id
-           LEFT JOIN tenants t ON pr.tenant_id = t.id
            WHERE pr.type = 'public' AND pr.is_approved = false
            ORDER BY pr.created_at ASC`
         );
         return result({
           pendingCount: res.rows.length,
-          prayers: res.rows.map(r => ({
-            id: r.id,
-            content: displayContent(r),
-            originalContent: r.original_content,
-            redactionStatus: r.redaction_status,
-            aiFlagged: r.ai_flagged,
-            aiFlagReason: r.ai_flag_reason,
-            startDate: r.start_date,
-            endDate: r.end_date,
-            createdAt: r.created_at
-          }))
+          reviewUrl: `${publicUrl}/admin`,
+          note: 'Hidden texts are read and redacted by a person in the app at reviewUrl.',
+          prayers: res.rows.map(pendingPrayerView)
         });
       } catch (err) {
-        return errorResult(err.message);
+        return toolError('get_pending_prayers', err);
       }
     }
   );
@@ -376,7 +396,7 @@ export function createMcpServer({ publicUrl, user, listAll = false }) {
   if (listAll || isStaff) server.registerTool(
     'approve_prayer',
     {
-      description: 'Hyväksy tai hylkää seurakuntalaisen rukouspyyntö. (Staff only) Approve or reject a pending prayer request.',
+      description: 'Hyväksy tai hylkää seurakuntalaisen rukouspyyntö. Hyväksyminen onnistuu vain, kun henkilö on tarkistanut ja muokannut tekstin sovelluksessa (redaction_status "redacted"). Pyyntöä, jonka tekstiä ei ole tarkistettu, ei voi hyväksyä tältä työkalulta. (Staff only) Approve or reject a pending prayer request. Approval works only after a person has checked and redacted the text in the app.',
       inputSchema: {
         id: z.string().describe('Rukouspyynnön UUID'),
         isApproved: z.boolean().describe('true = hyväksy julkaistavaksi, false = hylkää')
@@ -387,8 +407,14 @@ export function createMcpServer({ publicUrl, user, listAll = false }) {
       try {
         const existing = await getPrayerById(args.id);
         if (!existing) return errorResult('Rukouspyyntöä ei löytynyt.');
-        if (args.isApproved && existing.type === 'public' && !['clean', 'redacted'].includes(existing.redaction_status)) {
-          return errorResult('Rukouspyyntö tarvitsee hyväksytyn julkaisuversion ennen hyväksyntää (REDACTION_REQUIRED). / The prayer request needs an accepted redacted version before approval (REDACTION_REQUIRED).');
+        if (args.isApproved && existing.type === 'public') {
+          const status = existing.redaction_status;
+          if (status === 'clean') {
+            return errorResult(`Rukouspyynnön tekstiä ei ole tarkistettu. Hyväksy pyyntö sovelluksessa osoitteessa ${publicUrl}/admin. / The request text has not been checked by a person. Approve it in the app at ${publicUrl}/admin.`);
+          }
+          if (status !== 'redacted') {
+            return errorResult('Rukouspyyntö tarvitsee hyväksytyn julkaisuversion ennen hyväksyntää (REDACTION_REQUIRED). / The prayer request needs an accepted redacted version before approval (REDACTION_REQUIRED).');
+          }
         }
         const updated = await approvePrayer(args.id, args.isApproved);
         if (!updated) return errorResult('Rukouspyyntöä ei löytynyt.');
@@ -398,7 +424,7 @@ export function createMcpServer({ publicUrl, user, listAll = false }) {
           isApproved: updated.is_approved
         });
       } catch (err) {
-        return errorResult(err.message);
+        return toolError('approve_prayer', err);
       }
     }
   );
@@ -440,7 +466,7 @@ export function createMcpServer({ publicUrl, user, listAll = false }) {
           highlightEndDate: updated.highlight_end_date
         });
       } catch (err) {
-        return errorResult(err.message);
+        return toolError('set_prayer_highlight', err);
       }
     }
   );
@@ -449,7 +475,7 @@ export function createMcpServer({ publicUrl, user, listAll = false }) {
   if (listAll || isStaff) server.registerTool(
     'create_staff_prayer',
     {
-      description: 'Luo työalan rukousaihe (esim. nuorisotyö, diakonia, lähetystyö). (Staff only) Create ministry prayer request.',
+      description: 'Luo työalan rukousaihe (esim. nuorisotyö, diakonia, lähetystyö). Teksti ei saa sisältää henkilötietoja. (Staff only) Create ministry prayer request. The text must not contain personal data.',
       inputSchema: {
         content: z.string().min(3).describe('Rukousaiheen teksti'),
         ministryGroup: z.enum(['local', 'international']).default('local').describe('Ryhmä 1 (local = Paikallinen seurakuntatyö) tai Ryhmä 2 (international = Kansainvälinen/lähetystyö)'),
@@ -462,6 +488,9 @@ export function createMcpServer({ publicUrl, user, listAll = false }) {
     async (args) => {
       if (!isStaff) return authError(publicUrl);
       try {
+        const hidden = refuseHiddenText(args.content, args.ministryTag);
+        if (hidden) return hidden;
+
         let sDate = args.startDate;
         let eDate = args.endDate;
         if (!sDate || !eDate) {
@@ -492,7 +521,7 @@ export function createMcpServer({ publicUrl, user, listAll = false }) {
           endDate: eDate
         });
       } catch (err) {
-        return errorResult(err.message);
+        return toolError('create_staff_prayer', err);
       }
     }
   );
@@ -501,7 +530,7 @@ export function createMcpServer({ publicUrl, user, listAll = false }) {
   if (listAll || isAdmin) server.registerTool(
     'create_pastor_prayer',
     {
-      description: 'Aseta seurakunnan kirkkoherran viikoittainen rukousaihe. (Admin only) Create or update pastor prayer topic.',
+      description: 'Aseta seurakunnan kirkkoherran viikoittainen rukousaihe. Teksti ei saa sisältää henkilötietoja. (Admin only) Create or update pastor prayer topic. The text must not contain personal data.',
       inputSchema: {
         content: z.string().min(3).describe('Kirkkoherran aiheen teksti'),
         startDate: z.string().optional().describe('Alkamispäivämäärä (YYYY-MM-DD)'),
@@ -511,6 +540,9 @@ export function createMcpServer({ publicUrl, user, listAll = false }) {
     async (args) => {
       if (!isAdmin) return authError(publicUrl, 'Vain ylläpitäjä voi asettaa kirkkoherran aiheen.');
       try {
+        const hidden = refuseHiddenText(args.content);
+        if (hidden) return hidden;
+
         let sDate = args.startDate;
         let eDate = args.endDate;
         if (!sDate || !eDate) {
@@ -538,7 +570,7 @@ export function createMcpServer({ publicUrl, user, listAll = false }) {
           endDate: eDate
         });
       } catch (err) {
-        return errorResult(err.message);
+        return toolError('create_pastor_prayer', err);
       }
     }
   );
@@ -547,7 +579,7 @@ export function createMcpServer({ publicUrl, user, listAll = false }) {
   if (listAll || isBishopOrAdmin) server.registerTool(
     'create_bishop_prayer',
     {
-      description: 'Aseta hiippakunnan piispan rukousaihe. Huom: piispan aiheen yhteydessä ei näytetä käyttäjän nimeä. (Bishop/Admin only) Create bishop prayer topic.',
+      description: 'Aseta hiippakunnan piispan rukousaihe. Huom: piispan aiheen yhteydessä ei näytetä käyttäjän nimeä. Teksti ei saa sisältää henkilötietoja. (Bishop/Admin only) Create bishop prayer topic. The text must not contain personal data.',
       inputSchema: {
         content: z.string().min(3).describe('Piispan aiheen teksti'),
         startDate: z.string().optional().describe('Alkamispäivämäärä (YYYY-MM-DD)'),
@@ -557,6 +589,9 @@ export function createMcpServer({ publicUrl, user, listAll = false }) {
     async (args) => {
       if (!isBishopOrAdmin) return authError(publicUrl, 'Vain piispa tai ylläpitäjä voi lisätä piispan aiheen.');
       try {
+        const hidden = refuseHiddenText(args.content);
+        if (hidden) return hidden;
+
         let sDate = args.startDate;
         let eDate = args.endDate;
         if (!sDate || !eDate) {
@@ -583,7 +618,7 @@ export function createMcpServer({ publicUrl, user, listAll = false }) {
           endDate: eDate
         });
       } catch (err) {
-        return errorResult(err.message);
+        return toolError('create_bishop_prayer', err);
       }
     }
   );
@@ -592,7 +627,7 @@ export function createMcpServer({ publicUrl, user, listAll = false }) {
   if (listAll || isPrayerListUser) server.registerTool(
     'get_intercession_list',
     {
-      description: 'Hae sunnuntain jumalanpalveluksen esirukouslista (saarnatuolilista/esilukijan lista). Sisältää piispan ja kirkkoherran aiheet, nostetut aiheet sekä seurakunnan ja seurakuntalaisten aiheet jäsenneltynä. (Staff & Prayer Group only) Get Sunday service intercessions.',
+      description: 'Hae sunnuntain jumalanpalveluksen esirukouslista (saarnatuolilista/esilukijan lista). Sisältää piispan ja kirkkoherran aiheet, nostetut aiheet sekä seurakunnan ja seurakuntalaisten aiheet jäsenneltynä. Vain hyväksytyt seurakuntalaisten tekstit. (Staff & Prayer Group only) Get Sunday service intercessions. ' + PRIVACY_NOTE,
       inputSchema: {
         week: z.number().int().optional().describe('Viikon numero (oletus: kuluva viikko)'),
         year: z.number().int().optional().describe('Vuosi (oletus: kuluva vuosi)'),
@@ -617,33 +652,39 @@ export function createMcpServer({ publicUrl, user, listAll = false }) {
           tenantSlug: args.tenant || null
         });
 
-        const filterHighlights = (list) => args.highlightsOnly ? list.filter(p => (p.highlightPriority || 0) > 0) : list;
+        const views = {
+          bishop: prayers.bishop.map((p) => prayerView(p)),
+          pastor: prayers.pastor.map((p) => prayerView(p)),
+          staff: prayers.staff.map((p) => prayerView(p)),
+          public: prayers.public.map((p) => prayerView(p))
+        };
+        const filterHighlights = (list) => args.highlightsOnly ? list.filter(p => p.highlightPriority > 0) : list;
 
         return result({
           week,
           year,
           title: `Sunnuntain esirukouslista – Viikko ${week}/${year}`,
-          bishopPrayer: prayers.bishop.map(p => p.content),
-          pastorPrayer: prayers.pastor.map(p => p.content),
-          highlights: prayers.staff.concat(prayers.public).filter(p => (p.highlightPriority || 0) > 0).map(p => ({
+          bishopPrayer: views.bishop.filter(v => !v.contentHidden).map(v => v.content),
+          pastorPrayer: views.pastor.filter(v => !v.contentHidden).map(v => v.content),
+          highlights: views.staff.concat(views.public).filter(p => p.highlightPriority > 0).map(p => ({
             id: p.id,
-            content: p.content,
+            ...textFields(p),
             zValue: p.highlightPriority,
             category: p.type === 'staff' ? 'Työala' : 'Seurakuntalainen'
           })),
-          ministryPrayers: filterHighlights(prayers.staff).map(p => ({
+          ministryPrayers: filterHighlights(views.staff).map(p => ({
             id: p.id,
-            content: p.content,
+            ...textFields(p),
             group: p.ministryGroup,
             tag: p.ministryTag
           })),
-          parishionerPrayers: filterHighlights(prayers.public).map(p => ({
+          parishionerPrayers: filterHighlights(views.public).map(p => ({
             id: p.id,
-            content: p.content
+            ...textFields(p)
           }))
         });
       } catch (err) {
-        return errorResult(err.message);
+        return toolError('get_intercession_list', err);
       }
     }
   );
@@ -652,16 +693,16 @@ export function createMcpServer({ publicUrl, user, listAll = false }) {
   if (listAll || isAdmin) server.registerTool(
     'get_parish_settings',
     {
-      description: 'Hae seurakunnan ilme-, väripaletti-, nostokuvake-, viikkosykli- ja logoasetukset. (Admin only) Get parish settings and branding.',
+      description: 'Hae seurakunnan ilme-, väripaletti-, nostokuvake-, viikkosykli- ja logoasetukset. Henkilöiden nimiä (piispa, kirkkoherra) ei näytetä. (Admin only) Get parish settings and branding. Names of people (bishop, pastor) are not included.',
       inputSchema: {}
     },
     async () => {
       if (!isAdmin) return authError(publicUrl, 'Vain ylläpitäjä voi tarkastella seurakunnan asetuksia.');
       try {
         const settings = await getAllSettings();
-        return result({ settings });
+        return result({ settings: settingsView(settings) });
       } catch (err) {
-        return errorResult(err.message);
+        return toolError('get_parish_settings', err);
       }
     }
   );
@@ -670,7 +711,7 @@ export function createMcpServer({ publicUrl, user, listAll = false }) {
   if (listAll || isAdmin) server.registerTool(
     'update_parish_settings',
     {
-      description: 'Päivitä seurakunnan ilme- ja toiminta-asetuksia, kuten viikon vaihtumispäivä (week_rollover_day), viikkosykli (week_cycle_mode), nostokuvake (highlight_icon), seurakunnan nimi tai väripaletti. (Admin only) Update parish settings.',
+      description: 'Päivitä seurakunnan ilme- ja toiminta-asetuksia, kuten viikon vaihtumispäivä (week_rollover_day), viikkosykli (week_cycle_mode), nostokuvake (highlight_icon), seurakunnan nimi tai väripaletti. Palauttaa asetukset ilman henkilöiden nimiä. (Admin only) Update parish settings. Returns the settings without names of people.',
       inputSchema: {
         week_rollover_day: z.enum(['thursday', 'wednesday', 'friday', 'monday']).optional().describe('Viikon vaihtumispäivä (oletus: "thursday")'),
         week_cycle_mode: z.enum(['thursday_cycle', 'rollover', 'calendar']).optional().describe('Rukousviikon sykli ("thursday_cycle" = To–Ke, "rollover" = ennakoiva, "calendar" = Ma–Su)'),
@@ -683,13 +724,16 @@ export function createMcpServer({ publicUrl, user, listAll = false }) {
     async (args) => {
       if (!isAdmin) return authError(publicUrl, 'Vain ylläpitäjä voi muuttaa seurakunnan asetuksia.');
       try {
+        const hidden = refuseHiddenText(args.parish_name, args.color_palette);
+        if (hidden) return hidden;
+
         const updated = await updateSettings(args);
         return result({
           message: 'Seurakunnan asetukset päivitetty onnistuneesti.',
-          settings: updated
+          settings: settingsView(updated)
         });
       } catch (err) {
-        return errorResult(err.message);
+        return toolError('update_parish_settings', err);
       }
     }
   );
@@ -702,7 +746,7 @@ export function createMcpServer({ publicUrl, user, listAll = false }) {
   server.registerTool(
     'get_today_devotion',
     {
-      description: 'Hae päivän hartaus (tai valitun päivän hartaus) rakennuspalikoineen (blocks), raamatunkohtineen, rukouksineen ja virsineen. Get today\'s devotion including modular building blocks.',
+      description: 'Hae päivän hartaus (tai valitun päivän hartaus) rakennuspalikoineen (blocks), raamatunkohtineen, rukouksineen ja virsineen. Kirjoittajasta näytetään vain tyyppi ja titteli, ei nimeä. Get today\'s devotion including modular building blocks. The author is shown as type and title only, never a name.',
       inputSchema: {
         date: z.string().optional().describe('Päivämäärä muodossa YYYY-MM-DD (oletus: tämä päivä)'),
         tenant: z.string().optional().describe('Seurakunnan slug')
@@ -710,12 +754,10 @@ export function createMcpServer({ publicUrl, user, listAll = false }) {
     },
     async (args) => {
       try {
-        const devotion = await getDevotionForDate(args.tenant || null, args.date || null, {
-          includeAudit: isDevotionOrStaff
-        });
-        return result({ devotion });
+        const devotion = await getDevotionForDate(args.tenant || null, args.date || null);
+        return result({ devotion: devotionView(devotion) });
       } catch (err) {
-        return errorResult(err.message);
+        return toolError('get_today_devotion', err);
       }
     }
   );
@@ -724,22 +766,22 @@ export function createMcpServer({ publicUrl, user, listAll = false }) {
   if (listAll || isDevotionOrStaff) server.registerTool(
     'construct_devotion',
     {
-      description: 'Luo tai päivitä päivän hartaus (Hartaus) käyttäen joko jäsenneltyjä kenttiä tai rakennuspalikoita (blocks: intro, scripture, reflection, prayer, hymn, blessing, media_embed, candle_lighting, children_story, liturgical_psalm, versicle_response, silence_timer). Voit myös nostaa hartauden etusivun portaaliin (portalPosition: "above" | "below" | null). (Devotion Author or Staff only)',
+      description: 'Luo tai päivitä päivän hartaus (Hartaus) käyttäen joko jäsenneltyjä kenttiä tai rakennuspalikoita (blocks: intro, scripture, reflection, prayer, hymn, blessing, media_embed, candle_lighting, children_story, liturgical_psalm, versicle_response, silence_timer). Voit myös nostaa hartauden etusivun portaaliin (portalPosition: "above" | "below" | null). Tekstit eivät saa sisältää henkilötietoja. (Devotion Author or Staff only) The text must not contain personal data. openingQuote and blessing fields are not stored by the app.',
       inputSchema: {
         targetDate: z.string().optional().describe('Kohdepäivä YYYY-MM-DD (oletus: tämä päivä)'),
         title: z.string().min(2).describe('Hartauden otsikko'),
         format: z.enum(['structured', 'single_block', 'blocks']).default('blocks').describe('Hartauden muoto'),
-        openingQuote: z.string().optional().describe('Alkusitaatti tai johdanto'),
+        openingQuote: z.string().optional().describe('Alkusitaatti tai johdanto (ei tallennu / not stored)'),
         scriptureReference: z.string().optional().describe('Raamatunkohdan viite (esim. "Ps. 23:1-3")'),
         scriptureText: z.string().optional().describe('Raamatunkohdan teksti'),
         reflection: z.string().optional().describe('Varsinainen hartausteksti / pohdinta'),
         prayer: z.string().optional().describe('Rukous'),
         hymn: z.string().optional().describe('Virsi tai hengellinen laulu (esim. "VK 1:1")'),
-        blessing: z.string().optional().describe('Siunaus'),
+        blessing: z.string().optional().describe('Siunaus (ei tallennu / not stored)'),
         youtubeUrl: z.string().optional().describe('YouTube-upotuksen URL'),
         blocks: z.array(z.any()).optional().describe('Valinnainen lista rakennuspalikoita (BlockRenderer-muodossa: [{ id, type, data }])'),
-        authorType: z.enum(['self', 'other_user', 'custom_text']).default('self').describe('Kirjoittajan attribuutiotapa'),
-        authorDisplayName: z.string().optional().describe('Julkinen kirjoittajanimi (jos custom_text)'),
+        authorType: z.enum(['self', 'other_user', 'custom_text']).default('self').describe('Kirjoittajan attribuutiotapa (other_user vaatii käyttäjätunnuksen, jota tämä työkalu ei tarjoa)'),
+        authorDisplayName: z.string().optional().describe('Julkinen kirjoittajanimi (jos custom_text). Nimi ei näy takaisin tekoälylle.'),
         portalPosition: z.enum(['above', 'below', 'carousel', 'none']).optional().describe('Nosta hartaus pääsivulle karusellin ylä- tai alapuolelle ("above", "below", "none")'),
         isPublished: z.boolean().default(true).describe('Onko hartaus julkaistu'),
         tenant: z.string().optional().describe('Seurakunnan slug')
@@ -748,34 +790,35 @@ export function createMcpServer({ publicUrl, user, listAll = false }) {
     async (args) => {
       if (!isDevotionOrStaff) return authError(publicUrl, 'Hartauden luominen vaatii hartauden kirjoittajan tai työntekijän oikeudet.');
       try {
+        const hidden = refuseHiddenText(args.title, args.openingQuote, args.scriptureReference, args.scriptureText, args.reflection, args.prayer, args.hymn, args.blessing, args.authorDisplayName, args.blocks);
+        if (hidden) return hidden;
+
         const saved = await saveDevotion(
           {
             target_date: args.targetDate,
             title: args.title,
             format: args.blocks && args.blocks.length > 0 ? 'structured' : args.format,
-            opening_quote: args.openingQuote,
+            content: args.reflection,
             scripture_reference: args.scriptureReference,
             scripture_text: args.scriptureText,
-            reflection: args.reflection,
-            prayer: args.prayer,
-            hymn: args.hymn,
-            blessing: args.blessing,
+            closing_prayer: args.prayer,
+            hymn_suggestion: args.hymn,
             youtube_url: args.youtubeUrl,
             blocks: args.blocks || null,
             author_type: args.authorType,
-            author_display_name: args.authorDisplayName,
+            author_custom_text: args.authorDisplayName,
             portal_position: args.portalPosition === 'none' ? null : (args.portalPosition || null),
             is_published: args.isPublished,
-            tenant: args.tenant
+            tenant_slug: args.tenant || undefined
           },
           user
         );
         return result({
           message: 'Hartaus tallennettu onnistuneesti.',
-          devotion: saved
+          devotion: devotionView({ ...saved, isCustom: true, isFallback: false })
         });
       } catch (err) {
-        return errorResult(err.message);
+        return toolError('construct_devotion', err);
       }
     }
   );
@@ -796,9 +839,9 @@ export function createMcpServer({ publicUrl, user, listAll = false }) {
           includeInactive: args.includeInactive && isDevotionOrStaff,
           tenantSlug: args.tenant || null
         });
-        return result({ meditations });
+        return result({ meditations: meditations.map(meditationView) });
       } catch (err) {
-        return errorResult(err.message);
+        return toolError('get_meditations', err);
       }
     }
   );
@@ -807,7 +850,7 @@ export function createMcpServer({ publicUrl, user, listAll = false }) {
   if (listAll || isDevotionOrStaff) server.registerTool(
     'construct_meditation',
     {
-      description: 'Rakenna uusi meditaatio tai muokkaa olemassa olevaa meditaatiota rakennuspalikoista (blocks: intro, candle_lighting, children_story, multi_strand, bead_sequence, steps_guide, breathing_timer, silence_timer, liturgical_psalm, versicle_response, scripture, reflection, prayer, hymn, blessing, media_embed). Voit myös nostaa meditaation etusivulle (portalPosition: "above" | "below" | "none"). (Staff or Devotion Author only)',
+      description: 'Rakenna uusi meditaatio tai muokkaa olemassa olevaa meditaatiota rakennuspalikoista (blocks: intro, candle_lighting, children_story, multi_strand, bead_sequence, steps_guide, breathing_timer, silence_timer, liturgical_psalm, versicle_response, scripture, reflection, prayer, hymn, blessing, media_embed). Voit myös nostaa meditaation etusivulle (portalPosition: "above" | "below" | "none"). Tekstit eivät saa sisältää henkilötietoja. (Staff or Devotion Author only) The text must not contain personal data.',
       inputSchema: {
         id: z.string().optional().describe('Olemassa olevan meditaation ID tai slug (jos muokataan)'),
         slug: z.string().optional().describe('Yksilöllinen tunniste (esim. "lasten_adventtihetki")'),
@@ -826,6 +869,9 @@ export function createMcpServer({ publicUrl, user, listAll = false }) {
     async (args) => {
       if (!isDevotionOrStaff) return authError(publicUrl, 'Meditaation luominen tai muokkaaminen vaatii työntekijän tai hartauden kirjoittajan oikeudet.');
       try {
+        const hidden = refuseHiddenText(args.title, args.subtitle, args.category, args.shortDescription, args.introduction, args.blocks);
+        if (hidden) return hidden;
+
         const saved = await saveMeditation(
           {
             id: args.id,
@@ -845,10 +891,10 @@ export function createMcpServer({ publicUrl, user, listAll = false }) {
         );
         return result({
           message: 'Meditaatio tallennettu onnistuneesti.',
-          meditation: saved
+          meditation: meditationView(saved)
         });
       } catch (err) {
-        return errorResult(err.message);
+        return toolError('construct_meditation', err);
       }
     }
   );
@@ -867,13 +913,13 @@ export function createMcpServer({ publicUrl, user, listAll = false }) {
       try {
         const data = await getBibleForDate(args.date || null);
         const hours = data.liturgicalHours || {};
-        return result({
+        return result(maskDeep({
           date: data.date,
           holyDay: data.holyDay,
           liturgicalHours: args.hour === 'all' ? hours : { [args.hour]: hours[args.hour] }
-        });
+        }));
       } catch (err) {
-        return errorResult(err.message);
+        return toolError('get_liturgical_hours', err);
       }
     }
   );
@@ -882,7 +928,7 @@ export function createMcpServer({ publicUrl, user, listAll = false }) {
   server.registerTool(
     'get_holy_day',
     {
-      description: 'Hae Pyhäpäivä-sivun (/pyhapaiva) kirkkovuoden tiedot, liturginen väri, Anno API:n lukukappaleet (1. lukukappale, 2. lukukappale, Evankeliumi, Päivän psalmi, Päivän rukous) sekä seurakunnan oma otsikko ja kuvaus valitulle päivälle. Get Church Year Holy Day readings and parish overrides.',
+      description: 'Hae Pyhäpäivä-sivun (/pyhapaiva) kirkkovuoden tiedot, liturginen väri, Anno API:n lukukappaleet (1. lukukappale, 2. lukukappale, Evankeliumi, Päivän psalmi, Päivän rukous) sekä seurakunnan oma otsikko ja kuvaus valitulle päivälle. Tehtävien haltijoista näytetään vain, onko tehtävä täytetty (assigned), ei nimeä. Messutiedoista näytetään vain aika ja paikka. Get Church Year Holy Day readings and parish overrides. Role holders are shown only as assigned or not; their names are not included.',
       inputSchema: {
         date: z.string().optional().describe('Päivämäärä YYYY-MM-DD (oletus: tuleva sunnuntai / pyhäpäivä)'),
         translation: z.enum(['KR92']).default('KR92').describe('Raamatunkäännös (vain KR92 tuettu)'),
@@ -896,9 +942,9 @@ export function createMcpServer({ publicUrl, user, listAll = false }) {
           tenant: args.tenant || null,
           translation: args.translation || 'KR92'
         });
-        return result(data);
+        return result(holyDayView(data));
       } catch (err) {
-        return errorResult(err.message);
+        return toolError('get_holy_day', err);
       }
     }
   );
@@ -907,14 +953,13 @@ export function createMcpServer({ publicUrl, user, listAll = false }) {
   if (listAll || isStaff) server.registerTool(
     'set_holy_day_override',
     {
-      description: 'Aseta seurakunnan oma otsikko (customHeading), kuvaus (customDescription), paimenellinen saatesana (pastoralReflection), messutiedot (serviceInfo) ja etusivunosto (portalPosition: "above" | "below" | "none") tietylle kirkkovuoden pyhäpäivälle. (Staff only)',
+      description: 'Aseta seurakunnan oma otsikko (customHeading), kuvaus (customDescription), paimenellinen saatesana (pastoralReflection) ja etusivunosto (portalPosition: "above" | "below" | "none") tietylle kirkkovuoden pyhäpäivälle. Kentät, joita et anna, säilyvät ennallaan (myös tehtävien haltijat ja messutiedot, joita tämä työkalu ei muuta). Messutiedot (serviceInfo) muokataan verkkosovelluksessa. Teksti ei saa sisältää henkilötietoja. (Staff only) Fields you do not give keep their stored values. Service info and role holders are changed only in the web app. The text must not contain personal data.',
       inputSchema: {
         targetDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe('Pyhäpäivän päivämäärä YYYY-MM-DD'),
         customHeading: z.string().optional().describe('Seurakunnan oma otsikko pyhäpäivälle'),
         customDescription: z.string().optional().describe('Seurakunnan oma kuvaus pyhäpäivälle'),
         pastoralReflection: z.string().optional().describe('Paimenellinen tervehdys tai selitys'),
         customCollect: z.string().optional().describe('Vaihtoehtoinen päivän rukous'),
-        serviceInfo: z.string().optional().describe('Jumalanpalveluksen tiedot (esim. klo 10 Messu, liturgi, saarnaaja)'),
         portalPosition: z.enum(['above', 'below', 'carousel', 'none']).optional().describe('Nosta pyhäpäivä etusivulle karusellin ylä- tai alapuolelle'),
         tenant: z.string().optional().describe('Seurakunnan slug')
       }
@@ -922,23 +967,38 @@ export function createMcpServer({ publicUrl, user, listAll = false }) {
     async (args) => {
       if (!isStaff) return authError(publicUrl, 'Pyhäpäivän seurakuntakohtaisten tietojen muokkaaminen vaatii työntekijän oikeudet.');
       try {
-        const saved = await saveHolyDayOverride({
-          targetDate: args.targetDate,
-          tenant: args.tenant || null,
-          customHeading: args.customHeading,
-          customDescription: args.customDescription,
-          pastoralReflection: args.pastoralReflection,
-          customCollect: args.customCollect,
-          serviceInfo: args.serviceInfo,
-          portalPosition: args.portalPosition === 'none' ? null : (args.portalPosition || null),
-          userId: user?.id || null
-        });
+        const hidden = refuseHiddenText(args.customHeading, args.customDescription, args.pastoralReflection, args.customCollect);
+        if (hidden) return hidden;
+
+        const tenant = args.tenant || user?.tenantId || null;
+        const existing = await getHolyDayOverrideRow(args.targetDate, tenant);
+        // saveHolyDayOverride replaces every column, so fields the caller did not give are carried over.
+        const keep = (given, stored) => (given !== undefined ? given : stored);
+        const saved = await saveHolyDayOverride(args.targetDate, {
+          tenant,
+          holy_day_code: existing ? existing.holy_day_code : null,
+          custom_heading: keep(args.customHeading, existing?.custom_heading),
+          custom_description: keep(args.customDescription, existing?.custom_description),
+          pastoral_reflection: keep(args.pastoralReflection, existing?.pastoral_reflection),
+          custom_collect: keep(args.customCollect, existing?.custom_collect),
+          portal_position: args.portalPosition !== undefined
+            ? (args.portalPosition === 'none' ? null : args.portalPosition)
+            : (existing ? existing.portal_position : null),
+          service_info: existing ? existing.service_info : {},
+          custom_hymns: existing ? existing.custom_hymns : [],
+          readings_override: existing ? existing.readings_override : null,
+          blocks: existing ? existing.blocks : null,
+          is_published: existing ? existing.is_published !== false : true,
+          time: existing ? existing.time : null,
+          place: existing ? existing.place : null,
+          roles: existing ? existing.roles : null
+        }, user);
         return result({
           message: 'Pyhäpäivän seurakuntakohtaiset tiedot tallennettu.',
-          override: saved
+          override: holyDayOverrideView(saved)
         });
       } catch (err) {
-        return errorResult(err.message);
+        return toolError('set_holy_day_override', err);
       }
     }
   );
@@ -947,7 +1007,7 @@ export function createMcpServer({ publicUrl, user, listAll = false }) {
   if (listAll || isStaff) server.registerTool(
     'set_prayer_portal_lift',
     {
-      description: 'Nosta yksittäinen rukousaihe (piispan, kirkkoherran, työalan tai seurakuntalaisen julkinen rukous) suoraan pääportaalin (/) etusivulle karusellin yläpuolelle ("above"), alapuolelle ("below") tai poista nosto ("none"). (Staff only)',
+      description: 'Nosta yksittäinen rukousaihe (piispan, kirkkoherran, työalan tai seurakuntalaisen julkinen rukous) suoraan pääportaalin (/) etusivulle karusellin yläpuolelle ("above"), alapuolelle ("below") tai poista nosto ("none"). Palauttaa vain tunnisteen ja sijainnin. (Staff only) Returns only the id and placement.',
       inputSchema: {
         prayerId: z.string().uuid().describe('Rukousaiheen UUID'),
         portalPosition: z.enum(['above', 'below', 'carousel', 'none']).describe('Sijainti pääportaalissa: "above" (karusellin yläpuolella), "below" (karusellin alapuolella), "carousel" (oma dia karusellissa) tai "none" (ei nostoa)'),
@@ -959,12 +1019,13 @@ export function createMcpServer({ publicUrl, user, listAll = false }) {
       try {
         const pos = args.portalPosition === 'none' ? null : args.portalPosition;
         const updated = await updatePrayerPortalPlacement(args.prayerId, pos, args.portalOrder);
+        if (!updated) return errorResult('Rukousaihetta ei löytynyt.');
         return result({
           message: pos ? `Rukousaihe nostettu etusivulle (${pos === 'above' ? 'karusellin yläpuolelle' : pos === 'carousel' ? 'karusellin diaksi' : 'karusellin alapuolelle'}).` : 'Rukousaiheen etusivunosto poistettu.',
-          prayer: updated
+          prayer: prayerLiftView(updated)
         });
       } catch (err) {
-        return errorResult(err.message);
+        return toolError('set_prayer_portal_lift', err);
       }
     }
   );

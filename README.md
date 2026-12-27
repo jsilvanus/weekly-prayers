@@ -133,6 +133,7 @@ ehdotettua julkista tekstiä ennen hyväksyntää.
 - **OpenAPI / Swagger UI:** `/api/docs` (tai `/docs`) ja `/api/openapi.yaml`
 - **Terveystarkistus:** `/health` ja `/api/health` (tarkistaa PostgreSQL-yhteyden)
 - **MCP-palvelin:** `/mcp` (Streamable HTTP, OAuth 2.1 + PKCE + CIMD; konfiguroitavissa muuttujilla `MCP_PUBLIC_URL`, `OIDC_ISSUER`)
+- **Henkilötiedot MCP-työkaluissa:** mitä tekoäly näkee ja mitä ei (tekijöiden nimet, yhteystiedot, hyväksymätön rukousteksti; tekstin sisällä olevia nimiä ei tunnisteta), ks. [docs/mcp-personal-data.md](docs/mcp-personal-data.md). Työkalulista roolin mukaan on samassa dokumentissa.
 - **Anno API -adapteri:** `/api/anno/:tenantSlug/api/v1/...` ja `/api/anno/api/v1/...` (yhdistää ylävirran Anno API:n `ANNO_API_URL` tai paikallisen varajärjestelmän seurakunnan pyhäpäivämuokkauksiin)
 - **Tunnus Discovery:** rekisteröi käynnistyessään kunkin aktiivisen seurakunnan `anno-api` (`local_texts`) -palvelun Tunnukseen (`TUNNUS_DISCOVERY_URL` tai `OIDC_ISSUER`, `DISCOVERY_CLIENT_ID` / `OIDC_CLIENT_ID`, `DISCOVERY_CLIENT_SECRET` / `OIDC_CLIENT_SECRET`; kytkettävissä pois `TUNNUS_DISCOVERY_ENABLED=false`).
 
