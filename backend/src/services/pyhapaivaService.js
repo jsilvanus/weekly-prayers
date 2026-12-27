@@ -892,6 +892,24 @@ export async function listHolyDayOverrides(tenant = null) {
 }
 
 /**
+ * The saved override row for a date and tenant, or null. Used by partial updates
+ * so that fields the caller did not give keep their stored values.
+ * @param {string} targetDate YYYY-MM-DD
+ * @param {string|null} [tenant] tenant slug or id
+ */
+export async function getHolyDayOverrideRow(targetDate, tenant = null) {
+  const tenantId = await resolveTenantId(tenant);
+  if (!tenantId) return null;
+  const res = await query(
+    `SELECT * FROM holy_day_overrides
+     WHERE tenant_id = $1 AND target_date = $2
+     LIMIT 1`,
+    [tenantId, targetDate]
+  );
+  return res.rows[0] || null;
+}
+
+/**
  * Normalise staff-entered extra psalms (slots 2 and 3). Empty entries are dropped, max 2 kept.
  */
 export function normalizePsalmsExtra(raw) {

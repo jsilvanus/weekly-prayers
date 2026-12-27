@@ -24,7 +24,7 @@ export const DEFAULT_PORTAL_CONFIG = {
   ]
 };
 
-const DEFAULT_SETTINGS = {
+export const DEFAULT_SETTINGS = {
   parish_name: 'Tuomiokirkkoseurakunta',
   parish_subtitle: 'Viikon rukousaiheet',
   yhtyma_name: 'Tampereen seurakuntayhtymä',
@@ -65,6 +65,9 @@ const DEFAULT_SETTINGS = {
   module_title_pyhapaiva: 'Pyhäpäivä',
   portal_config: JSON.stringify(DEFAULT_PORTAL_CONFIG)
 };
+
+/** Settings that name people. They are never shown to an AI client (see src/mcp/views.js). */
+export const PERSONAL_SETTING_KEYS = Object.freeze(['bishop_name', 'pastor_name']);
 
 export async function getAllSettings() {
   try {
