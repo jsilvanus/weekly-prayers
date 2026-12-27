@@ -362,7 +362,7 @@ describe('MCP OAuth & Relay Architecture', () => {
     const noAuth = await fetch(`${serverUrl}/mcp`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ jsonrpc: '2.0', method: 'tools/list', id: 3 })
+      body: JSON.stringify({ jsonrpc: '2.0', method: 'tools/call', params: { name: 'get_current_prayers', arguments: {} }, id: 3 })
     });
     assert.equal(noAuth.status, 401);
     assert.ok(noAuth.headers.get('www-authenticate').includes('resource_metadata='));
@@ -377,6 +377,18 @@ describe('MCP OAuth & Relay Architecture', () => {
     });
     assert.equal(badAuth.status, 401);
     assert.ok(badAuth.headers.get('www-authenticate').includes('error="invalid_token"'));
+
+    // A bad token is rejected even for a discovery method.
+    const badDiscovery = await fetch(`${serverUrl}/mcp`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json, text/event-stream',
+        'Authorization': 'Bearer bad.token.here'
+      },
+      body: JSON.stringify({ jsonrpc: '2.0', method: 'tools/list', id: 5 })
+    });
+    assert.equal(badDiscovery.status, 401);
   });
 
   // ─────────────────────────────────────────────────────────────

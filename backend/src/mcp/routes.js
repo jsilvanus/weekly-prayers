@@ -538,6 +538,14 @@ router.all('/mcp', async (req, res) => {
   const resource = getResource(publicUrl);
 
   const header = req.headers.authorization;
+
+  // Anonymous discovery: a request WITHOUT any Authorization header is served
+  // only if every JSON-RPC message in it is a discovery method. Requests that
+  // carry a token (valid or not) never take this path.
+  if (!header && isAnonymousDiscoveryRequest(req.body)) {
+    return handleAnonymousDiscovery(req, res, publicUrl);
+  }
+
   const challenge = (error) => {
     let wwwAuth = `Bearer resource_metadata="${publicUrl}/.well-known/oauth-protected-resource/mcp", scope="mcp"`;
     if (error) {
@@ -652,6 +660,62 @@ router.all('/mcp', async (req, res) => {
 
   await transport.handleRequest(req, res, req.body);
 });
+
+// ─────────────────────────────────────────────────────────────
+// 4b. ANONYMOUS DISCOVERY (no token)
+// ─────────────────────────────────────────────────────────────
+
+// Only these JSON-RPC methods may be answered without a token. Everything else
+// (tools/call, resources/*, prompts/*, unknown methods) still needs a token.
+export const ANONYMOUS_DISCOVERY_METHODS = new Set([
+  'server/discover',
+  'initialize',
+  'notifications/initialized',
+  'ping',
+  'tools/list'
+]);
+
+function isAnonymousDiscoveryMessage(message) {
+  return Boolean(message)
+    && typeof message === 'object'
+    && !Array.isArray(message)
+    && typeof message.method === 'string'
+    && ANONYMOUS_DISCOVERY_METHODS.has(message.method);
+}
+
+export function isAnonymousDiscoveryRequest(body) {
+  if (Array.isArray(body)) {
+    return body.length > 0 && body.every(isAnonymousDiscoveryMessage);
+  }
+  return isAnonymousDiscoveryMessage(body);
+}
+
+// The anonymous server has no identity and no database-bound user. Its role
+// matches no staff role, so handlers reject every call. listAll: true makes the
+// catalogue list all tools so aggregators can see staff tools; handlers still
+// enforce roles.
+const ANONYMOUS_DISCOVERY_USER = Object.freeze({
+  id: null,
+  name: null,
+  email: null,
+  role: 'public',
+  isAnonymous: true
+});
+
+async function handleAnonymousDiscovery(req, res, publicUrl) {
+  // Stateless transport (no sessionIdGenerator): no session is created or stored.
+  const server = createMcpServer({ publicUrl, user: ANONYMOUS_DISCOVERY_USER, listAll: true });
+  const transport = new StreamableHTTPServerTransport({});
+
+  await server.connect(transport);
+
+  res.on('close', () => {
+    transport.close().catch(() => {});
+    server.close().catch(() => {});
+  });
+
+  await transport.handleRequest(req, res, req.body);
+}
 
 // ─────────────────────────────────────────────────────────────
 // 5. OIDC BACK-CHANNEL LOGOUT & REVOCATION (/api/auth/backchannel, /mcp/backchannel)
