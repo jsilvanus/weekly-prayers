@@ -15,7 +15,7 @@ import {
   revokeRefreshTokensBySubject
 } from './store.js';
 import { createMcpServer } from './server.js';
-import { findUserById, findUserByEmail, findUserByOidcSub, createUser, updateUser } from '../services/userService.js';
+import { findUserById, findUserByEmail, findUserByOidcSub, createUser } from '../services/userService.js';
 import { oidcConfig } from '../config/auth.js';
 import { mapGroupsToRoleAndTenant } from '../services/oidcService.js';
 import { DEFAULT_DISPLAY_NAME } from '../services/oidcIdentity.js';
@@ -592,26 +592,30 @@ router.all('/mcp', async (req, res) => {
         // the web sign-in, and is refreshed on every call. Nothing else in the
         // token (no `role` claim, no word inside another app's group name) counts.
         const role = rukousRoleFromGroups(payload.groups);
+        // Only a row that belongs to this sign-in is used: the same oidc_sub, or
+        // an unlinked row (no oidc_sub) matched by the provider's verified email.
         let known = null;
         try {
           known = await findUserByOidcSub(payload.sub);
           if (!known) {
-            known = await findUserById(payload.sub);
+            const byId = await findUserById(payload.sub);
+            if (byId && (!byId.oidc_sub || byId.oidc_sub === payload.sub)) known = byId;
           }
           if (!known && email) {
-            known = await findUserByEmail(email);
+            const byEmail = await findUserByEmail(email);
+            if (byEmail && !byEmail.oidc_sub) known = byEmail;
           }
         } catch {
           // DB may not be available in all environments
         }
 
-        try {
-          if (known) {
-            user = known;
-            if (user.role !== role) {
-              user = await updateUser(known.id, { role });
-            }
-          } else {
+        user = null;
+        if (known) {
+          // A stored row is never written from an MCP call: the role below is
+          // for this request only. Stored roles change at the web sign-in.
+          user = { ...known };
+        } else {
+          try {
             // createUser, not syncOidcUser: the first-admin bootstrap rule must
             // not make an MCP caller admin. Only the group mapping above does.
             user = await createUser({
@@ -620,16 +624,13 @@ router.all('/mcp', async (req, res) => {
               name: name || DEFAULT_DISPLAY_NAME,
               role
             });
+          } catch {
+            // Insert failed (for example a duplicate email): use no stored row.
+            user = { id: payload.sub, name, email: null, role, isAnonymous: false };
           }
-        } catch {
-          user = known
-            ? { ...known, role }
-            : { id: payload.sub, name, email: null, role, isAnonymous: false };
         }
-        if (user) {
-          user.role = role;
-          user.isAnonymous = false;
-        }
+        user.role = role;
+        user.isAnonymous = false;
       }
     } catch {
       // Signature error, HS256, or expired - fall back to local check
