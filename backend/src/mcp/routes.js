@@ -192,7 +192,7 @@ export function getProtectedResourceMetadata(publicUrl) {
   return {
     resource: getResource(publicUrl),
     authorization_servers: [getOidcIssuer()],
-    scopes_supported: ['mcp'],
+    scopes_supported: ['mcp', 'groups'],
     bearer_methods_supported: ['header']
   };
 }
@@ -206,7 +206,7 @@ export function getAuthorizationServerMetadata(publicUrl) {
     grant_types_supported: ['authorization_code', 'refresh_token'],
     code_challenge_methods_supported: ['S256'],
     token_endpoint_auth_methods_supported: ['none'],
-    scopes_supported: ['mcp'],
+    scopes_supported: ['mcp', 'groups'],
     client_id_metadata_document_supported: true,
     authorization_response_iss_parameter_supported: true
   };
@@ -560,7 +560,7 @@ router.all('/mcp', async (req, res) => {
   }
 
   const challenge = (error) => {
-    let wwwAuth = `Bearer resource_metadata="${publicUrl}/.well-known/oauth-protected-resource/mcp", scope="mcp"`;
+    let wwwAuth = `Bearer resource_metadata="${publicUrl}/.well-known/oauth-protected-resource/mcp", scope="mcp groups"`;
     if (error) {
       wwwAuth += `, error="${error}", error_description="The access token is missing, expired or invalid."`;
     }

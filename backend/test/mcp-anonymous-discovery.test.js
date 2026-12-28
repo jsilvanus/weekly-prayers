@@ -101,7 +101,7 @@ describe('MCP anonymous discovery (no token)', () => {
     assert.equal(res.status, 401);
     const challenge = res.headers.get('www-authenticate');
     assert.ok(challenge.includes(`resource_metadata="${serverUrl}/.well-known/oauth-protected-resource/mcp"`));
-    assert.ok(challenge.includes('scope="mcp"'));
+    assert.ok(challenge.includes('scope="mcp groups"'));
     assert.ok(!challenge.includes('error='));
   });
 
