@@ -15,10 +15,24 @@ import {
   revokeRefreshTokensBySubject
 } from './store.js';
 import { createMcpServer } from './server.js';
-import { findUserById, findUserByEmail, findUserByOidcSub, syncOidcUser } from '../services/userService.js';
+import { findUserById, findUserByEmail, findUserByOidcSub, createUser } from '../services/userService.js';
 import { oidcConfig } from '../config/auth.js';
+import { mapGroupsToRoleAndTenant } from '../services/oidcService.js';
+import { DEFAULT_DISPLAY_NAME } from '../services/oidcIdentity.js';
+
 import { oidcIdentityFromClaims } from '../services/oidcIdentity.js';
 import { revokeUser } from '../services/jwtService.js';
+
+/**
+ * Role for an MCP caller, from the token's group claim only, using the same
+ * mapping as the web sign-in. A caller with no group of this app gets 'user'.
+ * @param {unknown} groups
+ * @returns {string}
+ */
+export function rukousRoleFromGroups(groups) {
+  const list = Array.isArray(groups) ? groups.map(String) : [];
+  return mapGroupsToRoleAndTenant(list, oidcConfig.groupRoleMap, oidcConfig.defaultTenantSlug).role;
+}
 
 const router = Router();
 
@@ -179,7 +193,7 @@ export function getProtectedResourceMetadata(publicUrl) {
   return {
     resource: getResource(publicUrl),
     authorization_servers: [getOidcIssuer()],
-    scopes_supported: ['mcp'],
+    scopes_supported: ['mcp', 'groups'],
     bearer_methods_supported: ['header']
   };
 }
@@ -193,7 +207,7 @@ export function getAuthorizationServerMetadata(publicUrl) {
     grant_types_supported: ['authorization_code', 'refresh_token'],
     code_challenge_methods_supported: ['S256'],
     token_endpoint_auth_methods_supported: ['none'],
-    scopes_supported: ['mcp'],
+    scopes_supported: ['mcp', 'groups'],
     client_id_metadata_document_supported: true,
     authorization_response_iss_parameter_supported: true
   };
@@ -547,7 +561,7 @@ router.all('/mcp', async (req, res) => {
   }
 
   const challenge = (error) => {
-    let wwwAuth = `Bearer resource_metadata="${publicUrl}/.well-known/oauth-protected-resource/mcp", scope="mcp"`;
+    let wwwAuth = `Bearer resource_metadata="${publicUrl}/.well-known/oauth-protected-resource/mcp", scope="mcp groups"`;
     if (error) {
       wwwAuth += `, error="${error}", error_description="The access token is missing, expired or invalid."`;
     }
@@ -575,45 +589,49 @@ router.all('/mcp', async (req, res) => {
       if (payload && payload.sub) {
         // No address is linked or stored unless the provider verified it.
         const { email, name } = oidcIdentityFromClaims(payload);
+        // The role comes only from this app's groups, with the same mapping as
+        // the web sign-in, and is refreshed on every call. Nothing else in the
+        // token (no `role` claim, no word inside another app's group name) counts.
+        const role = rukousRoleFromGroups(payload.groups);
+        // Only a row that belongs to this sign-in is used: the same oidc_sub, or
+        // an unlinked row (no oidc_sub) matched by the provider's verified email.
+        let known = null;
         try {
-          user = await findUserByOidcSub(payload.sub);
-          if (!user) {
-            user = await findUserById(payload.sub);
+          known = await findUserByOidcSub(payload.sub);
+          if (!known) {
+            const byId = await findUserById(payload.sub);
+            if (byId && (!byId.oidc_sub || byId.oidc_sub === payload.sub)) known = byId;
           }
-          if (!user && email) {
-            user = await findUserByEmail(email);
+          if (!known && email) {
+            const byEmail = await findUserByEmail(email);
+            if (byEmail && !byEmail.oidc_sub) known = byEmail;
           }
         } catch {
           // DB may not be available in all environments
         }
 
-        if (!user) {
-          let role = 'user';
-          if (Array.isArray(payload.groups) && payload.groups.some((g) => /admin/i.test(g))) {
-            role = 'admin';
-          } else if (payload.role) {
-            role = payload.role;
-          }
+        user = null;
+        if (known) {
+          // A stored row is never written from an MCP call: the role below is
+          // for this request only. Stored roles change at the web sign-in.
+          user = { ...known };
+        } else {
           try {
-            user = await syncOidcUser({
+            // createUser, not syncOidcUser: the first-admin bootstrap rule must
+            // not make an MCP caller admin. Only the group mapping above does.
+            user = await createUser({
               oidcSub: payload.sub,
               email,
-              name,
+              name: name || DEFAULT_DISPLAY_NAME,
               role
             });
           } catch {
-            user = {
-              id: payload.sub,
-              name,
-              email: null,
-              role,
-              isAnonymous: false
-            };
+            // Insert failed (for example a duplicate email): use no stored row.
+            user = { id: payload.sub, name, email: null, role, isAnonymous: false };
           }
         }
-        if (user) {
-          user.isAnonymous = false;
-        }
+        user.role = role;
+        user.isAnonymous = false;
       }
     } catch {
       // Signature error, HS256, or expired - fall back to local check

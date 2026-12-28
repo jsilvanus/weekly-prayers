@@ -78,7 +78,7 @@ describe('MCP OAuth & Relay Architecture', () => {
     const meta = getProtectedResourceMetadata(serverUrl);
     assert.equal(meta.resource, `${serverUrl}/mcp`);
     assert.deepEqual(meta.authorization_servers, [ISSUER]);
-    assert.deepEqual(meta.scopes_supported, ['mcp']);
+    assert.deepEqual(meta.scopes_supported, ['mcp', 'groups']);
 
     const res = await fetch(`${serverUrl}/.well-known/oauth-protected-resource/mcp`);
     assert.equal(res.status, 200);
