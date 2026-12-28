@@ -20,6 +20,9 @@ import { oidcConfig } from '../config/auth.js';
 import { mapGroupsToRoleAndTenant } from '../services/oidcService.js';
 import { DEFAULT_DISPLAY_NAME } from '../services/oidcIdentity.js';
 
+import { oidcIdentityFromClaims } from '../services/oidcIdentity.js';
+import { revokeUser } from '../services/jwtService.js';
+
 /**
  * Role for an MCP caller, from the token's group claim only, using the same
  * mapping as the web sign-in. A caller with no group of this app gets 'user'.
@@ -30,8 +33,6 @@ export function rukousRoleFromGroups(groups) {
   const list = Array.isArray(groups) ? groups.map(String) : [];
   return mapGroupsToRoleAndTenant(list, oidcConfig.groupRoleMap, oidcConfig.defaultTenantSlug).role;
 }
-import { oidcIdentityFromClaims } from '../services/oidcIdentity.js';
-import { revokeUser } from '../services/jwtService.js';
 
 const router = Router();
 
