@@ -15,8 +15,21 @@ import {
   revokeRefreshTokensBySubject
 } from './store.js';
 import { createMcpServer } from './server.js';
-import { findUserById, findUserByEmail, findUserByOidcSub, syncOidcUser } from '../services/userService.js';
+import { findUserById, findUserByEmail, findUserByOidcSub, createUser, updateUser } from '../services/userService.js';
 import { oidcConfig } from '../config/auth.js';
+import { mapGroupsToRoleAndTenant } from '../services/oidcService.js';
+import { DEFAULT_DISPLAY_NAME } from '../services/oidcIdentity.js';
+
+/**
+ * Role for an MCP caller, from the token's group claim only, using the same
+ * mapping as the web sign-in. A caller with no group of this app gets 'user'.
+ * @param {unknown} groups
+ * @returns {string}
+ */
+export function rukousRoleFromGroups(groups) {
+  const list = Array.isArray(groups) ? groups.map(String) : [];
+  return mapGroupsToRoleAndTenant(list, oidcConfig.groupRoleMap, oidcConfig.defaultTenantSlug).role;
+}
 import { oidcIdentityFromClaims } from '../services/oidcIdentity.js';
 import { revokeUser } from '../services/jwtService.js';
 
@@ -575,43 +588,46 @@ router.all('/mcp', async (req, res) => {
       if (payload && payload.sub) {
         // No address is linked or stored unless the provider verified it.
         const { email, name } = oidcIdentityFromClaims(payload);
+        // The role comes only from this app's groups, with the same mapping as
+        // the web sign-in, and is refreshed on every call. Nothing else in the
+        // token (no `role` claim, no word inside another app's group name) counts.
+        const role = rukousRoleFromGroups(payload.groups);
+        let known = null;
         try {
-          user = await findUserByOidcSub(payload.sub);
-          if (!user) {
-            user = await findUserById(payload.sub);
+          known = await findUserByOidcSub(payload.sub);
+          if (!known) {
+            known = await findUserById(payload.sub);
           }
-          if (!user && email) {
-            user = await findUserByEmail(email);
+          if (!known && email) {
+            known = await findUserByEmail(email);
           }
         } catch {
           // DB may not be available in all environments
         }
 
-        if (!user) {
-          let role = 'user';
-          if (Array.isArray(payload.groups) && payload.groups.some((g) => /admin/i.test(g))) {
-            role = 'admin';
-          } else if (payload.role) {
-            role = payload.role;
-          }
-          try {
-            user = await syncOidcUser({
+        try {
+          if (known) {
+            user = known;
+            if (user.role !== role) {
+              user = await updateUser(known.id, { role });
+            }
+          } else {
+            // createUser, not syncOidcUser: the first-admin bootstrap rule must
+            // not make an MCP caller admin. Only the group mapping above does.
+            user = await createUser({
               oidcSub: payload.sub,
               email,
-              name,
+              name: name || DEFAULT_DISPLAY_NAME,
               role
             });
-          } catch {
-            user = {
-              id: payload.sub,
-              name,
-              email: null,
-              role,
-              isAnonymous: false
-            };
           }
+        } catch {
+          user = known
+            ? { ...known, role }
+            : { id: payload.sub, name, email: null, role, isAnonymous: false };
         }
         if (user) {
+          user.role = role;
           user.isAnonymous = false;
         }
       }
