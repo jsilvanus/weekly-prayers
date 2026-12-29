@@ -37,10 +37,14 @@ export const authConfig = {
 // The secret signs web sessions, MCP tokens and mailing links. Outside development and
 // tests the process refuses to start without a real one (at least 32 characters).
 const DEV_ENVS = new Set(['development', 'test']);
+const PLACEHOLDERS = new Set([
+  'development-secret-change-in-production',
+  'your-super-secret-jwt-key-change-in-production',
+]);
 function resolveJwtSecret() {
   const s = process.env.JWT_SECRET || '';
-  if (s.length >= 32) return s;
-  if (DEV_ENVS.has(process.env.NODE_ENV) || process.env.NODE_TEST_CONTEXT) {
+  if (s.length >= 32 && !PLACEHOLDERS.has(s)) return s;
+  if (DEV_ENVS.has(process.env.NODE_ENV)) {
     return 'development-secret-change-in-production';
   }
   throw new Error('JWT_SECRET must be set to at least 32 characters outside development and test');

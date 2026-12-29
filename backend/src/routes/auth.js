@@ -26,6 +26,17 @@ function cleanOldStates() {
   }
 }
 
+const OIDC_STATE_COOKIE = 'oidc_state';
+
+function readCookie(req, name) {
+  const header = req.headers.cookie || '';
+  for (const part of header.split(';')) {
+    const i = part.indexOf('=');
+    if (i > 0 && part.slice(0, i).trim() === name) return decodeURIComponent(part.slice(i + 1).trim());
+  }
+  return null;
+}
+
 // GET /api/auth/config - Expose auth providers available to frontend
 router.get('/config', (req, res) => {
   res.json({
@@ -89,6 +100,14 @@ async function handleOidcLogin(req, res, next) {
       nonce,
       type: 'oidc',
     });
+    // The state is also bound to this browser: the callback must return the same value in a cookie.
+    res.cookie(OIDC_STATE_COOKIE, state, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production' || req.secure,
+      path: '/',
+      maxAge: 10 * 60 * 1000,
+    });
 
     const redirectUri = oidcConfig.redirectUri || `${req.protocol}://${req.get('host')}/api/auth/oidc/callback`;
 
@@ -119,9 +138,10 @@ async function handleOidcCallback(req, res, next) {
       return res.redirect(`${frontendUrl}/#error=${encodeURIComponent(error_description || error)}`);
     }
 
-    if (!state || !stateStore.has(state)) {
+    if (!state || !stateStore.has(state) || readCookie(req, OIDC_STATE_COOKIE) !== state) {
       return res.redirect(`${frontendUrl}/#error=invalid_state`);
     }
+    res.clearCookie(OIDC_STATE_COOKIE, { path: '/' });
 
     const stateData = stateStore.get(state);
     stateStore.delete(state);
@@ -183,7 +203,7 @@ async function handleOidcCallback(req, res, next) {
   } catch (error) {
     resetOidcServerConfig();
     console.error('OIDC callback processing failed:', error);
-    res.redirect(`${frontendUrl}/#error=${encodeURIComponent(error.message || 'authentication_failed')}`);
+    res.redirect(`${frontendUrl}/#error=authentication_failed`);
   }
 }
 

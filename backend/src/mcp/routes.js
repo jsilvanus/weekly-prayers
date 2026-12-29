@@ -252,7 +252,7 @@ router.get('/oauth/authorize', async (req, res) => {
       if (q.state) authUrl.searchParams.set('state', q.state);
       authUrl.searchParams.set('resource', getResource(publicUrl));
       if (q.scope) authUrl.searchParams.set('scope', q.scope);
-      return res.redirect(authUrl.toString());
+      return res.redirect(authUrl.toString() + '#');
     }
 
     const clientName = metadata.client_name || q.client_id;
@@ -328,7 +328,7 @@ router.post('/oauth/authorize', async (req, res) => {
     target.searchParams.set('code', code);
     target.searchParams.set('iss', publicUrl);
     if (q.state) target.searchParams.set('state', q.state);
-    return res.redirect(target.toString());
+    return res.redirect(target.toString() + '#');
   }
 
   // 1.5. ACTION: Employee / Staff OIDC login (Tunnus OIDC Relay)
@@ -343,7 +343,7 @@ router.post('/oauth/authorize', async (req, res) => {
     if (q.state) authUrl.searchParams.set('state', q.state);
     authUrl.searchParams.set('resource', getResource(publicUrl));
     if (q.scope) authUrl.searchParams.set('scope', q.scope);
-    return res.redirect(authUrl.toString());
+    return res.redirect(authUrl.toString() + '#');
   }
 
   return sendHtml(res, page('Virhe', '<h1>Tuntematon toiminto</h1>'), [], 400);
@@ -517,10 +517,6 @@ router.all('/mcp', async (req, res) => {
         let known = null;
         try {
           known = await findUserByOidcSub(payload.sub);
-          if (!known) {
-            const byId = await findUserById(payload.sub);
-            if (byId && (!byId.oidc_sub || byId.oidc_sub === payload.sub)) known = byId;
-          }
           if (!known && emailVerified) {
             const byEmail = await findUserByEmail(email);
             if (byEmail && !byEmail.oidc_sub) known = byEmail;
@@ -540,7 +536,7 @@ router.all('/mcp', async (req, res) => {
             // not make an MCP caller admin. Only the group mapping above does.
             user = await createUser({
               oidcSub: payload.sub,
-              email,
+              email: emailVerified ? email : null,
               name: name || DEFAULT_DISPLAY_NAME,
               role
             });
@@ -665,9 +661,13 @@ export async function handleBackchannelLogout(req, res) {
   try {
     const jwks = getRemoteJWKS(oidcIssuer);
     const clientId = process.env.OIDC_CLIENT_ID;
+    if (!clientId) {
+      console.error('Backchannel logout refused: OIDC_CLIENT_ID is not set');
+      return res.status(503).json({ error: 'temporarily_unavailable' });
+    }
     const verified = await jwtVerify(logoutToken, jwks, {
       issuer: oidcIssuer,
-      ...(clientId ? { audience: clientId } : {})
+      audience: clientId
     });
     const payload = verified.payload;
     if (!payload || !payload.sub) {

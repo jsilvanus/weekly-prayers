@@ -88,12 +88,14 @@ export function validateRedirectUri(metadata, redirectUri) {
   if (metadata.redirect_uris && metadata.redirect_uris.includes(redirectUri)) {
     return true;
   }
-  // Allow local desktop clients or custom schemes (Cursor, Claude, VSCode, localhost)
-  if (redirectUri.startsWith('http://localhost:') ||
-      redirectUri.startsWith('http://127.0.0.1:') ||
-      redirectUri.startsWith('cursor://') ||
-      redirectUri.startsWith('vscode://')) {
-    return true;
+  // Local desktop clients (exact localhost host) and custom schemes (Cursor, VSCode)
+  try {
+    const u = new URL(redirectUri);
+    if (u.protocol === 'http:' && (u.hostname === 'localhost' || u.hostname === '127.0.0.1') && !u.username && !u.password) {
+      return true;
+    }
+  } catch {
+    // not a URL: only the custom schemes below can match
   }
-  return false;
+  return redirectUri.startsWith('cursor://') || redirectUri.startsWith('vscode://');
 }

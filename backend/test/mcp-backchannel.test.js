@@ -7,6 +7,8 @@ import router, { setRemoteJWKS } from '../src/mcp/routes.js';
 import { clearMemoryStores } from '../src/mcp/store.js';
 
 const ISSUER = 'https://id.riihimaenseurakunta.fi/tunnus';
+const CLIENT = 'test-client';
+process.env.OIDC_CLIENT_ID = CLIENT;
 const EVENT = 'http://schemas.openid.net/event/backchannel-logout';
 
 describe('backchannel logout token checks', () => {
@@ -47,6 +49,7 @@ describe('backchannel logout token checks', () => {
   const token = (claims) => new SignJWT(claims)
     .setProtectedHeader({ alg: 'RS256', kid: 'bc-test-key' })
     .setIssuer(ISSUER)
+    .setAudience(CLIENT)
     .setIssuedAt()
     .setExpirationTime('5m')
     .sign(key);
@@ -59,6 +62,18 @@ describe('backchannel logout token checks', () => {
 
   test('a token without the logout event is refused', async () => {
     const res = await post(await token({ sub: 'user-logout-2' }));
+    assert.equal(res.status, 400);
+  });
+
+  test('a token for another audience is refused', async () => {
+    clearMemoryStores();
+    const res = await fetch(`${base}/mcp/backchannel`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ logout_token: await new SignJWT({ sub: 'user-logout-aud', events: { [EVENT]: {} } })
+        .setProtectedHeader({ alg: 'RS256', kid: 'bc-test-key' })
+        .setIssuer(ISSUER).setAudience('some-other-client').setIssuedAt().setExpirationTime('5m').sign(key) })
+    });
     assert.equal(res.status, 400);
   });
 
