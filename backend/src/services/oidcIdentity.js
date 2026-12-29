@@ -19,10 +19,12 @@ function clean(value) {
  */
 export function oidcIdentityFromClaims(claims = {}) {
   const email = claims.email_verified === false ? '' : clean(claims.email);
+  // Linking and admin rules use this flag only. A missing claim is not verified.
+  const emailVerified = claims.email_verified === true && !!email;
   const name = clean(claims.name)
     || clean(claims.given_name)
     || clean(claims.preferred_username)
     || email
     || DEFAULT_DISPLAY_NAME;
-  return { email: email || null, name };
+  return { email: email || null, emailVerified, name };
 }
