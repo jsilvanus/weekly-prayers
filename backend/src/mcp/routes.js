@@ -4,7 +4,7 @@ import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { randomToken, verifyS256 } from './pkce.js';
 import { fetchCimdMetadata, validateRedirectUri } from './cimd.js';
-import { issueAccessToken, verifyAccessToken, issueLoginTicket, verifyLoginTicket } from './jwt.js';
+import { issueAccessToken, verifyAccessToken } from './jwt.js';
 import { contentSecurityPolicy, redirectSource } from './csp.js';
 import {
   saveAuthorizationCode,
@@ -278,20 +278,6 @@ router.get('/oauth/authorize', async (req, res) => {
           Kirjaudu työntekijänä (Tunnus OIDC)
         </button>
 
-        <details style="margin-top: 1.5rem; font-size: 0.85rem; color: #64748b;">
-          <summary style="cursor: pointer; text-align: center;">Paikallinen kirjautuminen (legacy / fallback)</summary>
-          <div style="margin-top: 0.8rem;">
-            <label for="email">Sähköposti (seurakunnan tunnus)</label>
-            <input id="email" name="email" type="email" placeholder="nimi@seurakunta.fi" autocomplete="username">
-
-            <label for="password">Salasana / PIN</label>
-            <input id="password" name="password" type="password" autocomplete="current-password" placeholder="••••••••">
-
-            <button type="submit" name="action" value="login" class="btn btn-secondary">
-              Kirjaudu paikallisesti
-            </button>
-          </div>
-        </details>
       </form>
     `;
 
@@ -308,7 +294,6 @@ router.post('/oauth/authorize', async (req, res) => {
   const body = req.body || {};
   const publicUrl = getPublicUrl(req);
   const resource = getResource(publicUrl);
-  const ticketAudience = `${publicUrl}/oauth/authorize`;
 
   if (!body.oauth) {
     return sendHtml(res, page('Virhe', '<h1>Virheellinen pyyntö</h1><p>OAuth-tiedot puuttuvat.</p>'), [], 400);
@@ -361,80 +346,6 @@ router.post('/oauth/authorize', async (req, res) => {
     return res.redirect(authUrl.toString());
   }
 
-  // 2. ACTION: User Login (Staff / Admin)
-  if (body.action === 'login') {
-    if (!body.email) {
-      return sendHtml(res, page('Kirjautuminen', '<h1>Syötä sähköpostiosoite</h1><p><a href="javascript:history.back()">Palaa takaisin</a></p>'), [], 400);
-    }
-
-    const email = body.email.trim().toLowerCase();
-    const user = await findUserByEmail(email);
-
-    if (!user) {
-      return sendHtml(res, page('Kirjautuminen epäonnistui', `<h1>Käyttäjää ei löytynyt</h1><p>Sähköpostilla ${escapeHtml(email)} ei löytynyt rekisteröityä työntekijätiliä.</p><p><a href="javascript:history.back()">Yritä uudelleen</a> tai jatka anonyymisti.</p>`), [], 401);
-    }
-
-    // Generate login ticket for consent decision
-    const ticket = await issueLoginTicket(publicUrl, ticketAudience, user.id, oauthHash(body.oauth));
-    const clientName = metadata.client_name || q.client_id;
-
-    const consentBody = `
-      <h1>Vahvista käyttöoikeus</h1>
-      <p class="subtitle">Haluatko antaa tekoälyavustajalle <strong>${escapeHtml(clientName)}</strong> pääsyn rukoussovellukseen käyttäjänä <strong>${escapeHtml(user.name)}</strong> (<span class="badge">${escapeHtml(user.role)}</span>)?</p>
-
-      <form method="post" action="${publicUrl}/oauth/authorize">
-        <input type="hidden" name="oauth" value="${escapeHtml(body.oauth)}">
-        <input type="hidden" name="ticket" value="${escapeHtml(ticket)}">
-
-        <button type="submit" name="action" value="approve" class="btn btn-anon">
-          Hyväksy (Approve)
-        </button>
-        <button type="submit" name="action" value="deny" class="btn btn-secondary">
-          Peruuta (Deny)
-        </button>
-      </form>
-    `;
-
-    return sendHtml(res, page('Vahvista oikeudet (Consent)', consentBody), [redirectSource(q.redirect_uri)]);
-  }
-
-  // 3. ACTION: Consent decisions (approve or deny)
-  if (body.action === 'approve' || body.action === 'deny') {
-    if (!body.ticket) {
-      return sendHtml(res, page('Istunto vanhentunut', '<h1>Istunto vanhentunut</h1><p>Kirjaudu uudelleen.</p>'), [], 401);
-    }
-
-    const userId = await verifyLoginTicket(publicUrl, ticketAudience, body.ticket, oauthHash(body.oauth));
-    if (!userId) {
-      return sendHtml(res, page('Istunto vanhentunut', '<h1>Istunto tai lippu vanhentunut</h1><p>Yritä uudelleen.</p>'), [], 401);
-    }
-
-    if (body.action !== 'approve') {
-      const target = new URL(q.redirect_uri);
-      target.searchParams.set('error', 'access_denied');
-      target.searchParams.set('iss', publicUrl);
-      if (q.state) target.searchParams.set('state', q.state);
-      return res.redirect(target.toString());
-    }
-
-    const code = randomToken();
-    await saveAuthorizationCode({
-      code,
-      clientId: q.client_id,
-      redirectUri: q.redirect_uri,
-      challenge: q.code_challenge,
-      subject: userId,
-      scope: q.scope || 'mcp',
-      expires: Date.now() + 60_000
-    });
-
-    const target = new URL(q.redirect_uri);
-    target.searchParams.set('code', code);
-    target.searchParams.set('iss', publicUrl);
-    if (q.state) target.searchParams.set('state', q.state);
-    return res.redirect(target.toString());
-  }
-
   return sendHtml(res, page('Virhe', '<h1>Tuntematon toiminto</h1>'), [], 400);
 });
 
@@ -458,6 +369,10 @@ router.post('/oauth/token', async (req, res) => {
     if (isLocal) {
       const record = await consumeAuthorizationCode(b.code);
       if (!record || b.client_id !== record.clientId || b.redirect_uri !== record.redirectUri || !verifyS256(b.code_verifier, record.challenge)) {
+        return res.status(400).json({ error: 'invalid_grant' });
+      }
+      // Only anonymous codes are issued here. A staff subject never comes from this app's own store.
+      if (record.subject !== 'anonymous') {
         return res.status(400).json({ error: 'invalid_grant' });
       }
 
@@ -503,9 +418,9 @@ router.post('/oauth/token', async (req, res) => {
         return res.status(400).json({ error: 'invalid_grant' });
       }
 
+      // Staff refresh tokens from the app's own sign-in are no longer honoured: staff sign in through Tunnus only.
       if (record.subject !== 'anonymous') {
-        const user = await findUserById(record.subject);
-        if (!user) return res.status(400).json({ error: 'invalid_grant' });
+        return res.status(400).json({ error: 'invalid_grant' });
       }
 
       const accessToken = await issueAccessToken(publicUrl, resource, record.subject, record.clientId, record.scope);
@@ -657,11 +572,8 @@ router.all('/mcp', async (req, res) => {
         isAnonymous: true
       };
     } else {
-      user = await findUserById(payload.sub);
-      if (!user) {
-        return challenge('invalid_token');
-      }
-      user.isAnonymous = false;
+      // Only anonymous HS256 tokens are honoured. Staff must use a Tunnus (RS256) token.
+      return challenge('invalid_token');
     }
   }
 

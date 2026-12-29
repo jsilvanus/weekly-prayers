@@ -32,38 +32,3 @@ export async function verifyAccessToken(issuer, resource, token) {
     audience: resource
   });
 }
-
-/**
- * Issue short-lived login ticket between login and consent steps
- */
-export async function issueLoginTicket(issuer, audience, subject, oauthHash) {
-  const secretBytes = getSecretBytes();
-  return new SignJWT({ typ: 'login', oauth: oauthHash })
-    .setProtectedHeader({ alg: 'HS256' })
-    .setSubject(subject)
-    .setIssuer(issuer)
-    .setAudience(audience)
-    .setIssuedAt()
-    .setExpirationTime('10m')
-    .sign(secretBytes);
-}
-
-/**
- * Verify a login ticket
- */
-export async function verifyLoginTicket(issuer, audience, ticket, oauthHash) {
-  try {
-    const secretBytes = getSecretBytes();
-    const { payload } = await jwtVerify(ticket, secretBytes, {
-      algorithms: ['HS256'],
-      issuer,
-      audience
-    });
-    if (payload.typ !== 'login' || payload.oauth !== oauthHash || typeof payload.sub !== 'string') {
-      return null;
-    }
-    return payload.sub;
-  } catch {
-    return null;
-  }
-}
