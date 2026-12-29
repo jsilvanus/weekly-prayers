@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { safeReturnUrl } from '../src/services/returnUrl.js';
+import { validateRedirectUri } from '../src/mcp/cimd.js';
 import { oidcIdentityFromClaims } from '../src/services/oidcIdentity.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -13,6 +14,11 @@ describe('returnUrl after sign-in', () => {
   test('same-site paths are kept', () => {
     assert.equal(safeReturnUrl('/'), '/');
     assert.equal(safeReturnUrl('/rukous/admin?tab=2'), '/rukous/admin?tab=2');
+  });
+  test('server routes and dot segments are refused, so the token never meets a redirecting endpoint', () => {
+    for (const bad of ['/api/mcp/oauth/authorize?x=1', '/oauth/authorize?provider=oidc', '/mcp', '/.well-known/x', '/../x', '/a/../b']) {
+      assert.equal(safeReturnUrl(bad), '/', `refused: ${bad}`);
+    }
   });
   test('absolute, protocol-relative, backslash, fragment and whitespace values fall back to /', () => {
     for (const bad of ['https://evil.example/', '//evil.example', '/\\evil.example', '/a#x', '/a b', 'javascript:alert(1)', '/a\nb', '', undefined, 42]) {
@@ -30,6 +36,17 @@ describe('identity: only a verified address links or grants admin', () => {
     const id = oidcIdentityFromClaims({ email: 'a@seurakunta.fi', email_verified: true });
     assert.equal(id.email, 'a@seurakunta.fi');
     assert.equal(id.emailVerified, true);
+  });
+});
+
+describe('redirect_uri for local clients', () => {
+  test('exact localhost host is accepted', () => {
+    assert.equal(validateRedirectUri({}, 'http://localhost:8123/cb'), true);
+    assert.equal(validateRedirectUri({}, 'http://127.0.0.1:9/cb'), true);
+  });
+  test('a host that only starts with localhost is refused', () => {
+    assert.equal(validateRedirectUri({}, 'http://localhost.evil.example:80/cb'), false);
+    assert.equal(validateRedirectUri({}, 'http://localhost@evil.example/cb'), false);
   });
 });
 

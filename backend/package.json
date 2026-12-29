@@ -8,7 +8,7 @@
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
     "migrate": "node src/db/migrations/migrate.js",
-    "test": "node --test",
+    "test": "NODE_ENV=test node --test",
     "eval:moderation": "node scripts/eval-moderation.js",
     "build:names": "node scripts/build-name-list.js",
     "gen:moderation-dataset": "node scripts/moderation-dataset/generate.js"

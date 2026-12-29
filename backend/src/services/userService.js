@@ -30,7 +30,7 @@ export async function findUserById(id) {
 export async function findUserByEmail(email) {
   if (!email) return null;
   const result = await query(
-    'SELECT * FROM users WHERE email = $1',
+    'SELECT * FROM users WHERE LOWER(email) = LOWER($1)',
     [email]
   );
   return result.rows[0] || null;
@@ -165,9 +165,12 @@ export async function syncOidcUser({ oidcSub, email: rawEmail, emailVerified = f
   if (!user && verifiedEmail) {
     const byEmail = await findUserByEmail(email);
     if (byEmail && !byEmail.oidc_sub) {
-      await query('UPDATE users SET oidc_sub = $1 WHERE id = $2', [oidcSub, byEmail.id]);
-      byEmail.oidc_sub = oidcSub;
-      user = byEmail;
+      // Conditional: only a row that is still unlinked is linked.
+      const linked = await query(
+        'UPDATE users SET oidc_sub = $1 WHERE id = $2 AND oidc_sub IS NULL RETURNING *',
+        [oidcSub, byEmail.id]
+      );
+      if (linked.rows[0]) user = linked.rows[0];
     }
   }
 
@@ -176,7 +179,11 @@ export async function syncOidcUser({ oidcSub, email: rawEmail, emailVerified = f
 
   if (user) {
     const updates = {};
-    if (verifiedEmail && user.email !== verifiedEmail) updates.email = verifiedEmail;
+    // An address held by another account is not moved here; that would fail on the unique constraint.
+    if (verifiedEmail && user.email !== verifiedEmail) {
+      const holder = await findUserByEmail(verifiedEmail);
+      if (!holder || holder.id === user.id) updates.email = verifiedEmail;
+    }
     if (name && user.name !== name) updates.name = name;
     if (promote) {
       if (user.role !== 'admin') updates.role = 'admin';
@@ -190,9 +197,12 @@ export async function syncOidcUser({ oidcSub, email: rawEmail, emailVerified = f
     }
     user = await updateUserLogin(user.id);
   } else {
+    // An address already held by another account is not stored twice: the new account has none.
+    let newEmail = verifiedEmail;
+    if (newEmail && await findUserByEmail(newEmail)) newEmail = null;
     user = await createUser({
       oidcSub,
-      email,
+      email: newEmail,
       name: name || DEFAULT_DISPLAY_NAME,
       role: promote ? 'admin' : (role || 'user'),
       tenantId: tenantId || null,

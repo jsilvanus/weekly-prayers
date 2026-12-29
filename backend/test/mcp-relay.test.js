@@ -1,3 +1,4 @@
+process.env.OIDC_CLIENT_ID = 'test-client';
 import { test, describe, before, beforeEach, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
@@ -429,6 +430,7 @@ describe('MCP OAuth & Relay Architecture', () => {
       .setProtectedHeader({ alg: 'RS256', kid: 'tunnus-test-key-1' })
       .setSubject(targetSub)
       .setIssuer(ISSUER)
+      .setAudience(process.env.OIDC_CLIENT_ID)
       .setIssuedAt()
       .setExpirationTime('2m')
       .sign(privateKeyObj);
