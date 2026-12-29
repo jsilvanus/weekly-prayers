@@ -6,6 +6,7 @@ import { authConfig, oidcConfig, getOidcServerConfig, resetOidcServerConfig } fr
 import { findOrCreateUser, syncOidcUser } from '../services/userService.js';
 import { mapGroupsToRoleAndTenant } from '../services/oidcService.js';
 import { oidcIdentityFromClaims } from '../services/oidcIdentity.js';
+import { safeReturnUrl } from '../services/returnUrl.js';
 import { getTenantBySlugOrId } from '../services/tenantService.js';
 import { generateToken, revokeToken } from '../services/jwtService.js';
 import { requireAuth } from '../middleware/authenticate.js';
@@ -80,7 +81,7 @@ async function handleOidcLogin(req, res, next) {
     const state = oidc.randomState();
     const nonce = oidc.randomNonce();
 
-    const returnUrl = req.query.returnUrl || '/';
+    const returnUrl = safeReturnUrl(req.query.returnUrl);
     stateStore.set(state, {
       createdAt: Date.now(),
       returnUrl,
@@ -145,7 +146,7 @@ async function handleOidcCallback(req, res, next) {
     }
 
     // Address only from `email` (never upn/preferred_username); null when absent or unverified.
-    const { email, name } = oidcIdentityFromClaims(claims);
+    const { email, emailVerified, name } = oidcIdentityFromClaims(claims);
     const groups = Array.isArray(claims.groups) ? claims.groups.map(String) : [];
 
     // Map OIDC groups to role and tenant
@@ -168,6 +169,7 @@ async function handleOidcCallback(req, res, next) {
     const user = await syncOidcUser({
       oidcSub: sub,
       email,
+      emailVerified,
       name,
       role,
       tenantId,
@@ -175,7 +177,7 @@ async function handleOidcCallback(req, res, next) {
 
     // Generate session JWT
     const jwtToken = generateToken(user);
-    const returnUrl = stateData.returnUrl || '/';
+    const returnUrl = safeReturnUrl(stateData.returnUrl);
 
     res.redirect(`${frontendUrl}${returnUrl}#token=${jwtToken}`);
   } catch (error) {
@@ -195,7 +197,7 @@ async function handleAzureLogin(req, res, next) {
     const state = crypto.randomBytes(32).toString('hex');
     stateStore.set(state, {
       createdAt: Date.now(),
-      returnUrl: req.query.returnUrl || '/',
+      returnUrl: safeReturnUrl(req.query.returnUrl),
       type: 'azure',
     });
 
@@ -238,7 +240,7 @@ async function handleAzureCallback(req, res, next) {
     });
 
     const jwtToken = generateToken(user);
-    const returnUrl = stateData.returnUrl || '/';
+    const returnUrl = safeReturnUrl(stateData.returnUrl);
 
     res.redirect(`${frontendUrl}${returnUrl}#token=${jwtToken}`);
   } catch (error) {

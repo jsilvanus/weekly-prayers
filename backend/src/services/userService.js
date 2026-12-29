@@ -152,29 +152,31 @@ export async function findOrCreateUser({ microsoftOid, email, name }) {
   return user;
 }
 
-export async function syncOidcUser({ oidcSub, email: rawEmail, name, role, tenantId }) {
+export async function syncOidcUser({ oidcSub, email: rawEmail, emailVerified = false, name, role, tenantId }) {
   // Blank or missing address means "no address": store NULL, never a made-up one.
   const email = typeof rawEmail === 'string' && rawEmail.trim() ? rawEmail.trim() : null;
 
   // 1. Try to find by oidc_sub
   let user = await findUserByOidcSub(oidcSub);
 
-  // 2. Fall back to email matching (only with a real address)
-  if (!user && email) {
-    user = await findUserByEmail(email);
-    if (user) {
-      // Link oidc_sub to existing user
-      await query('UPDATE users SET oidc_sub = $1 WHERE id = $2', [oidcSub, user.id]);
-      user.oidc_sub = oidcSub;
+  // 2. Fall back to a verified email, and only to a row that is not linked to another sign-in.
+  //    An email match never moves an account that already has an oidc_sub.
+  const verifiedEmail = emailVerified ? email : null;
+  if (!user && verifiedEmail) {
+    const byEmail = await findUserByEmail(email);
+    if (byEmail && !byEmail.oidc_sub) {
+      await query('UPDATE users SET oidc_sub = $1 WHERE id = $2', [oidcSub, byEmail.id]);
+      byEmail.oidc_sub = oidcSub;
+      user = byEmail;
     }
   }
 
-  const effectiveEmail = email || user?.email;
-  const promote = await shouldPromoteToAdmin(effectiveEmail);
+  // Admin only by ADMIN_EMAILS, matched on this sign-in's verified address.
+  const promote = isEmailInAdminList(verifiedEmail);
 
   if (user) {
     const updates = {};
-    if (email && user.email !== email) updates.email = email;
+    if (verifiedEmail && user.email !== verifiedEmail) updates.email = verifiedEmail;
     if (name && user.name !== name) updates.name = name;
     if (promote) {
       if (user.role !== 'admin') updates.role = 'admin';

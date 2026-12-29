@@ -21,7 +21,7 @@ import { mapGroupsToRoleAndTenant } from '../services/oidcService.js';
 import { DEFAULT_DISPLAY_NAME } from '../services/oidcIdentity.js';
 
 import { oidcIdentityFromClaims } from '../services/oidcIdentity.js';
-import { revokeUser } from '../services/jwtService.js';
+import { revokeUser, isUserRevoked } from '../services/jwtService.js';
 
 /**
  * Role for an MCP caller, from the token's group claim only, using the same
@@ -501,9 +501,13 @@ router.all('/mcp', async (req, res) => {
         audience: [resource, publicUrl]
       });
       const payload = verified.payload;
+      // A subject that was logged out through backchannel logout is refused until the token expires.
+      if (payload && payload.sub && isUserRevoked(payload.sub, payload.iat)) {
+        throw new Error('revoked');
+      }
       if (payload && payload.sub) {
         // No address is linked or stored unless the provider verified it.
-        const { email, name } = oidcIdentityFromClaims(payload);
+        const { email, emailVerified, name } = oidcIdentityFromClaims(payload);
         // The role comes only from this app's groups, with the same mapping as
         // the web sign-in, and is refreshed on every call. Nothing else in the
         // token (no `role` claim, no word inside another app's group name) counts.
@@ -517,7 +521,7 @@ router.all('/mcp', async (req, res) => {
             const byId = await findUserById(payload.sub);
             if (byId && (!byId.oidc_sub || byId.oidc_sub === payload.sub)) known = byId;
           }
-          if (!known && email) {
+          if (!known && emailVerified) {
             const byEmail = await findUserByEmail(email);
             if (byEmail && !byEmail.oidc_sub) known = byEmail;
           }
@@ -660,12 +664,22 @@ export async function handleBackchannelLogout(req, res) {
   const oidcIssuer = getOidcIssuer();
   try {
     const jwks = getRemoteJWKS(oidcIssuer);
+    const clientId = process.env.OIDC_CLIENT_ID;
     const verified = await jwtVerify(logoutToken, jwks, {
-      issuer: oidcIssuer
+      issuer: oidcIssuer,
+      ...(clientId ? { audience: clientId } : {})
     });
     const payload = verified.payload;
     if (!payload || !payload.sub) {
       return res.status(400).json({ error: 'invalid_request', error_description: 'sub required in logout_token' });
+    }
+    // OpenID Back-Channel Logout: the event must be present and the token must carry no nonce.
+    const events = payload.events;
+    if (!events || typeof events !== 'object' || !('http://schemas.openid.net/event/backchannel-logout' in events)) {
+      return res.status(400).json({ error: 'invalid_request', error_description: 'backchannel-logout event required' });
+    }
+    if (payload.nonce !== undefined) {
+      return res.status(400).json({ error: 'invalid_request', error_description: 'nonce not allowed in logout_token' });
     }
 
     const sub = payload.sub;

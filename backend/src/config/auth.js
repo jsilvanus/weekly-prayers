@@ -34,8 +34,20 @@ export const authConfig = {
   postLogoutRedirectUri: process.env.FRONTEND_URL || 'http://localhost:5173',
 };
 
+// The secret signs web sessions, MCP tokens and mailing links. Outside development and
+// tests the process refuses to start without a real one (at least 32 characters).
+const DEV_ENVS = new Set(['development', 'test']);
+function resolveJwtSecret() {
+  const s = process.env.JWT_SECRET || '';
+  if (s.length >= 32) return s;
+  if (DEV_ENVS.has(process.env.NODE_ENV) || process.env.NODE_TEST_CONTEXT) {
+    return 'development-secret-change-in-production';
+  }
+  throw new Error('JWT_SECRET must be set to at least 32 characters outside development and test');
+}
+
 export const jwtConfig = {
-  secret: process.env.JWT_SECRET || 'development-secret-change-in-production',
+  secret: resolveJwtSecret(),
   expiresIn: process.env.JWT_EXPIRES_IN || '24h',
   algorithm: 'HS256',
 };

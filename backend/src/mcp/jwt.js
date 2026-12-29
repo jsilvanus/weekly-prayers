@@ -2,8 +2,7 @@ import { SignJWT, jwtVerify } from 'jose';
 import { jwtConfig } from '../config/auth.js';
 
 function getSecretBytes() {
-  const secret = jwtConfig.secret || 'weekly_prayers_jwt_secret_dev_key';
-  return new TextEncoder().encode(secret);
+  return new TextEncoder().encode(jwtConfig.secret);
 }
 
 /**
