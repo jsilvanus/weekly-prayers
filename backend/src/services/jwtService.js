@@ -48,6 +48,12 @@ export function verifyToken(token) {
     algorithms: [jwtConfig.algorithm],
   });
 
+  // Web session tokens carry no client_id or aud. MCP access tokens share the
+  // secret, so they are refused here even when their signature is valid.
+  if (decoded.client_id !== undefined || decoded.aud !== undefined) {
+    throw new Error('Token is not a web session token');
+  }
+
   if (decoded.sub && isUserRevoked(decoded.sub, decoded.iat)) {
     throw new Error('Token has been revoked');
   }
