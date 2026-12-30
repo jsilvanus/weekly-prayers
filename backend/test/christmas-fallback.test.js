@@ -91,3 +91,56 @@ test('Epiphany Sundays are numbered from the first Sunday after Loppiainen', () 
   assert.strictEqual(buildFallbackHolyDayData('2027-02-14').name, '1. paastonajan sunnuntai');
   assert.strictEqual(buildFallbackHolyDayData('2027-03-21').name, 'Palmusunnuntai');
 });
+
+const seasonOf = (iso) => buildFallbackHolyDayData(iso).season;
+
+test('Easter to Pentecost: Pääsiäisaika, Helluntaiaika, then Helluntain jälkeinen aika (2027)', () => {
+  // Easter 2027 is Mar 28; Pentecost May 16; Trinity May 23
+  assert.strictEqual(seasonOf('2027-03-27'), 'Paastonaika');
+  assert.strictEqual(seasonOf('2027-03-28'), 'Pääsiäisaika');
+  assert.strictEqual(buildFallbackHolyDayData('2027-05-06').name, 'Helatorstai');
+  assert.strictEqual(seasonOf('2027-05-14'), 'Pääsiäisaika');
+  assert.strictEqual(seasonOf('2027-05-15'), 'Helluntaiaika'); // Helluntaiaatto
+  assert.strictEqual(buildFallbackHolyDayData('2027-05-16').name, 'Helluntaipäivä');
+  assert.strictEqual(seasonOf('2027-05-22'), 'Helluntaiaika');
+  assert.strictEqual(buildFallbackHolyDayData('2027-05-23').name, 'Pyhän Kolminaisuuden päivä');
+  assert.strictEqual(seasonOf('2027-05-23'), 'Helluntain jälkeinen aika');
+  assert.strictEqual(buildFallbackHolyDayData('2027-05-30').name, '2. sunnuntai helluntaista');
+  assert.strictEqual(buildFallbackHolyDayData('2027-04-04').name, '1. sunnuntai pääsiäisestä');
+});
+
+test('the turn into Advent: Friday and Saturday before 1st Advent belong to the previous season (2021, 2027)', () => {
+  // 2021: 1st Advent Nov 28; 2027: 1st Advent Nov 28
+  assert.strictEqual(seasonOf('2021-11-26'), 'Helluntain jälkeinen aika');
+  assert.strictEqual(buildFallbackHolyDayData('2021-11-27').name, 'Tuomiosunnuntai (Kristuksen kuninkuuden sunnuntai)');
+  assert.strictEqual(seasonOf('2021-11-28'), 'Adventtiaika');
+  assert.strictEqual(buildFallbackHolyDayData('2027-11-28').name, '1. adventtisunnuntai');
+  assert.strictEqual(buildFallbackHolyDayData('2027-11-27').season, 'Helluntain jälkeinen aika');
+});
+
+test('Advent runs to Dec 23 and Christmas Eve on a Sunday is the 4th Advent Sunday', () => {
+  assert.strictEqual(seasonOf('2022-12-23'), 'Adventtiaika');
+  assert.strictEqual(buildFallbackHolyDayData('2023-12-24').name, '4. adventtisunnuntai');
+  assert.strictEqual(buildFallbackHolyDayData('2026-12-24').name, 'Jouluaatto');
+});
+
+test('Loppiainen and the days after it are Loppiaisaika', () => {
+  assert.strictEqual(seasonOf('2027-01-06'), 'Loppiaisaika');
+  assert.strictEqual(seasonOf('2027-01-08'), 'Loppiaisaika');
+  assert.strictEqual(buildFallbackHolyDayData('2024-01-07').name, '1. sunnuntai loppiaisesta');
+  assert.strictEqual(seasonOf('2026-01-05'), 'Jouluaika');
+});
+
+test('every day from Easter to Holy Week is in one of the Easter seasons or Lent', () => {
+  for (let y = 2021; y <= 2035; y++) {
+    const e = getEasterSunday(y);
+    for (let k = -46; k <= 48; k++) {
+      const d = new Date(y, e.getMonth(), e.getDate() + k, 12);
+      const season = buildFallbackHolyDayData(toDateString(d)).season;
+      const ok = k < 0
+        ? ['Paastonaika', 'Paastonaikaa edeltävät sunnuntait'].includes(season)
+        : (k < 48 ? season === 'Pääsiäisaika' : season === 'Helluntaiaika');
+      assert.ok(ok, `${toDateString(d)} (k=${k}) has season ${season}`);
+    }
+  }
+});
