@@ -254,6 +254,36 @@ export function getNearestHourName(hourNumber = new Date().getHours()) {
   return 'night';
 }
 
+// Log a fallback at most once per reason every 10 minutes, so a broken
+// connection shows in the logs without flooding them. Only the reason is
+// logged: no date, URL or other personal data.
+const FALLBACK_WARN_INTERVAL_MS = 10 * 60 * 1000;
+const lastFallbackWarning = new Map();
+
+function warnAnnoFallback(source, reason) {
+  const key = `${source}:${reason}`;
+  const now = Date.now();
+  if (now - (lastFallbackWarning.get(key) ?? 0) < FALLBACK_WARN_INTERVAL_MS) return;
+  lastFallbackWarning.set(key, now);
+  console.warn(`Anno API fallback (${source}): ${reason}; using built-in calendar`);
+}
+
+/**
+ * Calendar-based holy day for the fallback: the same church calendar that
+ * the Pyhäpäivä page uses, so the name and season match the date.
+ * Imported lazily because pyhapaivaService imports this module.
+ */
+async function fallbackHolyDay(dateStr) {
+  const { buildFallbackHolyDayData, toDateString } = await import('./pyhapaivaService.js');
+  const cal = buildFallbackHolyDayData(dateStr || toDateString());
+  return {
+    name: cal.name,
+    theme: cal.officialHeading || '',
+    liturgicalColor: cal.liturgicalColor,
+    season: cal.season,
+  };
+}
+
 /**
  * Fetch day information from Anno API with fallback
  */
@@ -263,13 +293,14 @@ export async function fetchDayFromAnno(dateStr) {
   const apiUrl = await getSetting('anno_api_url', process.env.ANNO_API_URL || 'http://localhost:3000');
 
   if (isEnabled === 'false' || isEnabled === false) {
-    return { holyDay: FALLBACK_LITURGICAL_DATA.holyDay, dailyVerse: FALLBACK_LITURGICAL_DATA.dailyVerse, source: 'fallback' };
+    return { holyDay: await fallbackHolyDay(dateStr), dailyVerse: FALLBACK_LITURGICAL_DATA.dailyVerse, source: 'fallback' };
   }
 
   const endpoint = dateStr 
     ? `${apiUrl.replace(/\/$/, '')}/api/v1/date/${dateStr}` 
     : `${apiUrl.replace(/\/$/, '')}/api/v1/today`;
 
+  let reason = 'HTTP error or empty response';
   try {
     const data = await fetchAnnoJson(endpoint);
     if (data) {
@@ -288,10 +319,12 @@ export async function fetchDayFromAnno(dateStr) {
     }
   } catch (err) {
     // Network error or timeout - fall through to fallback
+    reason = err?.name === 'AbortError' ? 'timeout' : 'network error';
   }
 
+  warnAnnoFallback('day', reason);
   return { 
-    holyDay: FALLBACK_LITURGICAL_DATA.holyDay, 
+    holyDay: await fallbackHolyDay(dateStr), 
     dailyVerse: FALLBACK_LITURGICAL_DATA.dailyVerse, 
     source: 'fallback' 
   };
@@ -355,6 +388,7 @@ export async function fetchLectionaryFromAnno(dateStr) {
     // Fall through to fallback
   }
 
+  warnAnnoFallback('lectionary', 'HTTP error, timeout or network error');
   return { lectionary: FALLBACK_LITURGICAL_DATA.lectionary, source: 'fallback' };
 }
 
