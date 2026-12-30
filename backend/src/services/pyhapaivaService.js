@@ -532,6 +532,67 @@ export function christmasSeasonName(d) {
   return second ? '2. sunnuntai joulusta' : '1. sunnuntai joulusta';
 }
 
+/** Calendar date (local, noon) of a YYYY-MM-DD offset from Easter. */
+function easterOffsetDate(year, offset) {
+  const e = getEasterSunday(year);
+  return new Date(year, e.getMonth(), e.getDate() + offset, 12, 0, 0);
+}
+
+/**
+ * Season between Jan 9 and Holy Week, following anno-api's church calendar
+ * (computus.js): 'epiphany' (loppiaisaika, to the Sunday before Septuagesima),
+ * 'pre_lent' (paastonaikaa edeltävät sunnuntait, to Ash Wednesday) or 'lent'
+ * (paastonaika, to Easter). Returns null outside that window; Easter and the
+ * Pentecost season are not covered by this fallback.
+ */
+export function seasonWindowForDate(d) {
+  const year = d.getFullYear();
+  if (d < new Date(year, 0, 9, 12, 0, 0)) return null;
+  const iso = toDateString(d);
+  const septuagesima = toDateString(easterOffsetDate(year, -63));
+  const ashWednesday = toDateString(easterOffsetDate(year, -46));
+  const easter = toDateString(easterOffsetDate(year, 0));
+  if (iso < septuagesima) return 'epiphany';
+  if (iso < ashWednesday) return 'pre_lent';
+  if (iso < easter) return 'lent';
+  return null;
+}
+
+/** Whether a date is in the Epiphany season (loppiaisaika). */
+export function isEpiphanySeasonDate(d) {
+  return seasonWindowForDate(d) === 'epiphany';
+}
+
+/**
+ * Name of a day in the Epiphany, pre-Lent or Lent window. Sundays are named
+ * from the Sunday on or before the date; weekdays use that Sunday's material.
+ */
+export function seasonDayName(d) {
+  const window = seasonWindowForDate(d);
+  if (!window) return null;
+  const year = d.getFullYear();
+  const iso = toDateString(d);
+  if (iso === toDateString(easterOffsetDate(year, -46))) return 'Tuhkakeskiviikko';
+  const sunday = new Date(year, d.getMonth(), d.getDate() - d.getDay(), 12, 0, 0);
+  if (window === 'epiphany') {
+    // First Sunday on or after Jan 7 is the 1st Sunday after Loppiainen
+    const first = new Date(year, 0, 7, 12, 0, 0);
+    first.setDate(first.getDate() + ((7 - first.getDay()) % 7));
+    const n = Math.max(1, Math.round((sunday - first) / 86400000 / 7) + 1);
+    return `${n}. sunnuntai loppiaisesta`;
+  }
+  const weeksBeforeEaster = Math.round((easterOffsetDate(year, 0) - sunday) / 86400000 / 7);
+  if (window === 'pre_lent') {
+    const sundayOffset = Math.round((sunday - easterOffsetDate(year, 0)) / 86400000);
+    if (sundayOffset === -63) return '3. sunnuntai ennen paastonaikaa';
+    if (sundayOffset === -56) return '2. sunnuntai ennen paastonaikaa';
+    return 'Laskiaissunnuntai';
+  }
+  // Lent: Sundays -42 … -7 (weeksBeforeEaster 6 … 1)
+  if (weeksBeforeEaster === 1) return 'Palmusunnuntai';
+  return `${7 - weeksBeforeEaster}. paastonajan sunnuntai`;
+}
+
 /**
  * Determine the next or matching Sunday/Holy Day for a given date
  */
@@ -544,6 +605,7 @@ export function resolveHolyDayKeyForDate(dateStr) {
   // Fixed major feasts
   if (month === 12 && (day === 24 || day === 25)) return 'christmas_day';
   if (isChristmasSeasonDate(d)) return 'christmas_season';
+  if (seasonWindowForDate(d)) return 'liturgical_season';
 
   const firstAdvent = getFirstAdventSunday(year);
   const firstAdventStr = toDateString(firstAdvent);
@@ -585,6 +647,24 @@ export function buildFallbackHolyDayData(dateStr, translation = 'KR92') {
   let entry = HOLY_DAY_CATALOG[key] || HOLY_DAY_CATALOG.ordinary_sunday;
   if (key === 'christmas_season') {
     entry = { ...HOLY_DAY_CATALOG.christmas_day, code: 'christmas_season', name: christmasSeasonName(d), season: 'Jouluaika' };
+  } else if (key === 'liturgical_season') {
+    const window = seasonWindowForDate(d);
+    const seasonNames = {
+      epiphany: 'Loppiaisaika',
+      pre_lent: 'Paastonaikaa edeltävät sunnuntait',
+      lent: 'Paastonaika',
+    };
+    entry = {
+      ...HOLY_DAY_CATALOG.ordinary_sunday,
+      code: 'liturgical_season',
+      name: seasonDayName(d),
+      season: seasonNames[window],
+      color: window === 'lent'
+        ? { color: 'violetti', english: 'violet', description: 'Parannuksen ja paastoamisen väri' }
+        : { color: 'vihreä', english: 'green', description: 'Kasvun ja valkeuden väri' },
+      heading: seasonDayName(d),
+      description: 'Kirkkovuoden tämän jakson päivän tekstit ovat varakalenterin yleiset tekstit; tarkista päivän tekstit kirkkovuosikalenterista.',
+    };
   } else if (key === 'christmas_day' && d.getDate() === 24) {
     entry = { ...entry, name: CHRISTMAS_SEASON_NAMES['12-24'] };
   }

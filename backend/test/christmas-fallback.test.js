@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert';
-import { buildFallbackHolyDayData, resolveHolyDayKeyForDate } from '../src/services/pyhapaivaService.js';
+import { buildFallbackHolyDayData, resolveHolyDayKeyForDate, getEasterSunday, toDateString } from '../src/services/pyhapaivaService.js';
 
 // Names agree with anno-api's church calendar (kirkkovuosi), which the
 // anno-api test suite checks against the official perikooppikalenterit.
@@ -62,4 +62,32 @@ test('the shared catalog is not modified by building Christmas-season data', () 
   buildFallbackHolyDayData('2026-12-24');
   buildFallbackHolyDayData('2026-12-26');
   assert.strictEqual(nameOf('2026-12-25'), 'Joulupäivä');
+});
+
+test('no date from Jan 9 to the day before Easter is labelled as Pentecost season', () => {
+  for (let y = 2021; y <= 2035; y++) {
+    const easter = toDateString(getEasterSunday(y));
+    for (let d = new Date(Date.UTC(y, 0, 9)); d.getUTCFullYear() === y; d = new Date(d.getTime() + 86400000)) {
+      const iso = d.toISOString().slice(0, 10);
+      if (iso >= easter) break;
+      const data = buildFallbackHolyDayData(iso);
+      if (data.season === 'Helluntain jälkeinen aika') assert.fail(`${iso} must not be in the Pentecost season`);
+    }
+  }
+});
+
+test('Epiphany Sundays are numbered from the first Sunday after Loppiainen', () => {
+  // 2027: Jan 6 is a Wednesday, first Sunday after it Jan 10
+  assert.strictEqual(buildFallbackHolyDayData('2027-01-10').name, '1. sunnuntai loppiaisesta');
+  assert.strictEqual(buildFallbackHolyDayData('2027-01-10').season, 'Loppiaisaika');
+  assert.strictEqual(buildFallbackHolyDayData('2027-01-17').name, '2. sunnuntai loppiaisesta');
+  assert.strictEqual(buildFallbackHolyDayData('2027-01-13').name, '1. sunnuntai loppiaisesta'); // weekday
+  // 2027 Easter is Mar 28: Septuagesima Jan 24, Ash Wednesday Feb 10, Laskiainen Feb 7
+  assert.strictEqual(buildFallbackHolyDayData('2027-01-24').name, '3. sunnuntai ennen paastonaikaa');
+  assert.strictEqual(buildFallbackHolyDayData('2027-01-31').name, '2. sunnuntai ennen paastonaikaa');
+  assert.strictEqual(buildFallbackHolyDayData('2027-02-07').name, 'Laskiaissunnuntai');
+  assert.strictEqual(buildFallbackHolyDayData('2027-02-10').name, 'Tuhkakeskiviikko');
+  assert.strictEqual(buildFallbackHolyDayData('2027-02-14').season, 'Paastonaika');
+  assert.strictEqual(buildFallbackHolyDayData('2027-02-14').name, '1. paastonajan sunnuntai');
+  assert.strictEqual(buildFallbackHolyDayData('2027-03-21').name, 'Palmusunnuntai');
 });
